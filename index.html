@@ -74,6 +74,7 @@ li.done .ttl{text-decoration:line-through;color:var(--soft)}
 .gbtn{display:inline-flex;align-items:center;gap:10px;justify-content:center;width:100%;max-width:360px;background:#fff;color:#1f1f1f;border-color:#dadce0}
 h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
 .gcbox{margin-top:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.6);display:grid;gap:6px;font-size:14px}.bdg{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#E3F2D9;color:#3B6E22;margin-left:6px;vertical-align:middle}
+#fileBtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;font-size:18px;flex:none}.fprog{font-size:13px;color:var(--soft)}
 </style>
 </head>
 <body>
@@ -160,7 +161,8 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
         <g class="k-mark"><path d="M107 20v13"/><circle cx="107" cy="41" r="2.6"/></g>
       </svg></div><h1>무엇을 도와드릴까요?<span class="who" id="who"></span></h1><button class="pill" id="outBtn">로그아웃</button></header>
   <div id="chat" aria-live="polite"></div>
-  <form id="askF" autocomplete="off"><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
+  <form id="askF" autocomplete="off"><button type="button" id="fileBtn" aria-label="PC로 파일 보내기" title="PC로 파일 보내기">📎</button><input type="file" id="fileIn" multiple hidden><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
+  <details id="inbox" open hidden><summary>📥 받은 파일 <span class="cnt" id="inCnt"></span></summary><ul id="lIn"></ul><p class="meta">PC 콩이에서 보낸 파일이에요. 받으면 목록에서 사라지고, 안 받아도 7일 뒤 정리돼요.</p></details>
   <details id="sched" open><summary>📋 내 일정 <span class="cnt" id="cnt"></span></summary>
     <h3>오늘</h3><ul id="lToday"></ul><h3>다가오는 7일</h3><ul id="lNext"></ul>
     <p class="meta">📅 를 누르면 폰 캘린더에 넣어서, 콩이를 닫아 두어도 폰이 알림을 줘요.</p>
@@ -278,7 +280,26 @@ function quickCall(q){const sv=q.match(/^(.{1,15}?)\s*(?:번호(?:는|가)?)?\s*
   if(!num)return false;bubble('user',q);$('#askQ').value='';const d=num.replace(/[^0-9+]/g,'');
   const kb=bubble('ko',`📞 ${nm||'이 번호'}(${num})에게 전화할게요.`);const a=document.createElement('a');a.className='pill go';a.href='tel:'+d;a.textContent=`📞 ${nm||num} 전화 걸기`;kb.append(document.createElement('br'),a);
   setTimeout(()=>{location.href='tel:'+d},400);return true}
-function quickConnect(q){if(quickCall(q))return true;if(!/(연결|연동|이어|등록해)/.test(q)||q.length>60)return false;
+/* 파일 보내기 (폰↔PC, 같은 계정) */
+const kb2=n=>n<1024?n+'B':n<1048576?(n/1024).toFixed(0)+'KB':(n/1048576).toFixed(1)+'MB';
+let unsubF=null;
+async function sendToPc(files){files=[...files].slice(0,5);if(!files.length||!uid)return;bubble('user','📎 '+files.map(f=>`${f.name} (${kb2(f.size)})`).join(', '));
+  const big=files.find(f=>f.size>KS.FILE_MAX);if(big){bubble('ko',`'${big.name}'은(는) 15MB가 넘어서 보낼 수 없어요.`);return}
+  const kb=bubble('ko','PC로 보내는 중…');let done=0;
+  try{for(const f of files){await KS.sendFile(uid,{name:f.name,type:f.type,bytes:new Uint8Array(await f.arrayBuffer()),to:'pc',from:'폰',onProgress:v=>{kb.textContent=`PC로 보내는 중… ${Math.round((done+v)/files.length*100)}%`}});done++}
+    kb.textContent='보냈어요! PC 콩이에서 \'다운로드 폴더에 저장\'을 누르면 받아져요.';react('joy',1200)}catch(e){kb.textContent='보내지 못했어요: '+KS.errText(e)}}
+function renderInbox(list){$('#inbox').hidden=!list.length;$('#inCnt').textContent=list.length?list.length+'개':'';
+  $('#lIn').replaceChildren(...list.map(f=>{const li=document.createElement('li');const t=document.createElement('span');t.className='ttl';t.textContent=`${f.name} (${kb2(f.size)})`;
+    const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent='받기';
+    b.onclick=async()=>{b.disabled=true;b.textContent='받는 중…';try{const data=await KS.getFile(uid,f);const file=new File([data],f.name,{type:f.type||'application/octet-stream'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:f.name})}catch(e){if(e&&e.name==='AbortError'){b.disabled=false;b.textContent='받기';return}}}
+        else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+        await KS.delFile(uid,f).catch(()=>{});react('joy',900)}catch(e){b.disabled=false;b.textContent='다시 받기'}};
+    li.append(t,b);return li}))}
+$('#fileBtn').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=()=>{const f=$('#fileIn').files;if(f&&f.length)sendToPc(f);$('#fileIn').value=''};
+function quickConnect(q){if(/파일/.test(q)&&/(보내|전송|올려)/.test(q)&&q.length<40){bubble('user',q);$('#askQ').value='';bubble('ko','PC로 보낼 파일을 골라 주세요.');$('#fileIn').click();return true}
+  if(quickCall(q))return true;if(!/(연결|연동|이어|등록해)/.test(q)||q.length>60)return false;
   const k=/(구글|지메일|gmail|google)/i.test(q)?'google':/네이버/.test(q)?'네이버 캘린더':/(아웃룩|outlook|365|오피스)/i.test(q)?'아웃룩·MS 365':/(아이폰|icloud|아이클라우드)/i.test(q)?'아이폰 캘린더':/(카카오|톡캘린더)/.test(q)?'카카오 톡캘린더':/(이카운트|erp)/i.test(q)?'이카운트':/(노션|슬랙|트렐로|잔디|notion|slack|zapier|자동화)/i.test(q)?'auto':'';
   if(!k)return false;bubble('user',q);$('#askQ').value='';
   if(k==='google'){const kb=bubble('ko','구글 캘린더를 연결할게요. 아래 버튼을 눌러 주세요.');const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent='📅 구글 캘린더 연결';
@@ -318,7 +339,7 @@ $('#outBtn').onclick=()=>KS.signOut();
 if(!KS||!KS.init(window.KONG_FIREBASE)){$('#loading').textContent='콩이 설정을 불러오지 못했어요.'}
 else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   $('#join').hidden=true;
-  if(!u){uid=null;items=[];pcExt=[];gExt=[];if(unsubExt){unsubExt();unsubExt=null}$('#main').hidden=true;$('#login').hidden=false;return}
+  if(!u){uid=null;items=[];pcExt=[];gExt=[];if(unsubF){unsubF();unsubF=null}renderInbox([]);if(unsubExt){unsubExt();unsubExt=null}$('#main').hidden=true;$('#login').hidden=false;return}
   uid=u.uid;$('#who').textContent=u.email;
   const member=await KS.isMember(uid);
   if(!member){const c=pendingCode,isNew=pendingNew;pendingCode='';pendingNew=false;let ok=false;
@@ -329,6 +350,7 @@ else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   $('#who').textContent=u.email;$('#login').hidden=true;$('#main').hidden=false;$('#pw').value='';
   if(!$('#chat').children.length){if(ls.get('kong.gkey',''))bubble('ko','콩이예요! 일정 넣기, 장소 찾기, 답장 쓰기… 편하게 말해 주세요.\n예: "내일 3시 거래처 미팅 넣어줘"');else onboard()}
   unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)));
+  if(unsubF)unsubF();unsubF=KS.watchFiles(uid,'phone',renderInbox);
   if(unsubC)unsubC();unsubC=KS.watchMeta(uid,'contacts',d=>{if(d&&d.list){contacts=Object.assign({},contacts,d.list);ls.set('kong.contacts',contacts)}});
   if(unsubExt)unsubExt();unsubExt=KS.watchExt(uid,d=>{pcExt=(d&&Array.isArray(d.items)?d.items:[]).map(x=>({...x,src:'cal'}));render()});gLoad()});
 setInterval(render,60000);
