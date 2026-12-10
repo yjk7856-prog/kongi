@@ -73,6 +73,7 @@ li.done .ttl{text-decoration:line-through;color:var(--soft)}
 .or{color:var(--soft);font-size:13px}
 .gbtn{display:inline-flex;align-items:center;gap:10px;justify-content:center;width:100%;max-width:360px;background:#fff;color:#1f1f1f;border-color:#dadce0}
 h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
+.gcbox{margin-top:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.6);display:grid;gap:6px;font-size:14px}.bdg{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#E3F2D9;color:#3B6E22;margin-left:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -162,7 +163,10 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
   <form id="askF" autocomplete="off"><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
   <details id="sched" open><summary>📋 내 일정 <span class="cnt" id="cnt"></span></summary>
     <h3>오늘</h3><ul id="lToday"></ul><h3>다가오는 7일</h3><ul id="lNext"></ul>
-    <p class="meta">📅 를 누르면 폰 캘린더에 넣어서, 콩이를 닫아 두어도 폰이 알림을 줘요.</p></details>
+    <p class="meta">📅 를 누르면 폰 캘린더에 넣어서, 콩이를 닫아 두어도 폰이 알림을 줘요.</p>
+    <div class="gcbox"><span id="gcMsg">구글 캘린더를 연결하면 일정을 같이 보고, 콩이에서 넣은 일정도 구글에 저장돼요.</span>
+      <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="gcBtn">📅 구글 캘린더 연결</button><button type="button" class="pill" id="gcOff" hidden>연결 해제</button></div>
+      <p class="meta">네이버·아웃룩·아이폰 캘린더는 PC 콩이의 '캘린더 연결'에 주소를 넣으면 여기에도 보여요.</p></div></details>
   <details><summary>⚙ 설정</summary>
     <p class="meta">대화에는 무료 제미나이 키를 써요. 키는 이 폰에만 저장돼요.</p>
     <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="keyBtn">제미나이 키 다시 넣기</button><button type="button" class="pill" id="keyDel">키 지우기</button></div>
@@ -171,6 +175,7 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
 </section>
 
 </div>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script src="kong-config.js"></script>
 <script src="kongsync.js"></script>
 <script>
@@ -181,21 +186,24 @@ const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const WD=['일','월','화','수','목','금','토'];
 const ls={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const KS=window.KongSync;let uid=null,unsub=null,items=[],chat=[],busy=false;
+const KS=window.KongSync;let uid=null,unsub=null,unsubExt=null,items=[],chat=[],busy=false,pcExt=[],gExt=[];
+const allItems=()=>{const gids=new Set(items.map(i=>i.gid).filter(Boolean)),gOn=gExt.length||gTok();
+  return items.concat(gExt.filter(e=>!gids.has(e.gid)),pcExt.filter(e=>!(gOn&&e.from==='구글')&&!gids.has(String(e.id).replace(/^g_/,''))))};
 const kongis=()=>document.querySelectorAll('.kongi');
 const react=(c,ms)=>kongis().forEach(k=>{k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)});
 
 /* 일정 */
 const occurs=(it,day)=>{const ds=ymd(day);if(!it.repeat||it.repeat==='none')return it.date===ds;if(ds<it.date)return false;const w=day.getDay();
   return it.repeat==='daily'||(it.repeat==='weekdays'&&w>0&&w<6)||(it.repeat==='weekly'&&pYmd(it.date).getDay()===w)};
-const isDone=i=>i.doneOn===ymd(new Date());
+const isDone=i=>i.src==='cal'?!!(ls.get('kong.calDone',{})[i.id]===ymd(new Date())):i.doneOn===ymd(new Date());
 function li(i,left,day){const el=document.createElement('li');if(!day&&isDone(i))el.className='done';
   const t=document.createElement('span');t.className='t';t.textContent=left;
-  const m=document.createElement('span');const tt=document.createElement('span');tt.className='ttl';tt.textContent=(i.important?'★ ':'')+i.title;m.append(tt);
+  const m=document.createElement('span');const tt=document.createElement('span');tt.className='ttl';tt.textContent=(i.important?'★ ':'')+i.title;m.append(tt);if(i.src==='cal'){const b=document.createElement('span');b.className='bdg';b.textContent=i.from||'캘린더';m.append(b)}
   if(day){const s=document.createElement('span');s.className='meta';s.textContent=' · '+WD[day.getDay()]+' '+(i.time||'');m.append(document.createElement('br'),s)}
   const a=document.createElement('span');a.className='acts';
   if(!day){const d=document.createElement('button');d.className='ic';d.textContent=isDone(i)?'↩️':'✅';d.setAttribute('aria-label',isDone(i)?'완료 취소':'완료');
-    d.onclick=()=>save({...i,doneOn:isDone(i)?null:ymd(new Date())});a.append(d)}
+    d.onclick=()=>{if(i.src==='cal'){const cd=ls.get('kong.calDone',{});if(isDone(i))delete cd[i.id];else cd[i.id]=ymd(new Date());ls.set('kong.calDone',cd);render();return}save({...i,doneOn:isDone(i)?null:ymd(new Date())})};a.append(d)}
+  if(i.src==='cal'){el.append(t,m,a);return el}
   const c=document.createElement('a');c.className='ic';c.style.cssText='display:grid;place-items:center;text-decoration:none';c.textContent='📅';c.title='폰 캘린더에 넣기';c.setAttribute('aria-label','폰 캘린더에 넣기');
   c.href=gcal(i,day||new Date());c.target='_blank';c.rel='noopener';a.append(c);
   const x=document.createElement('button');x.className='ic';x.textContent='🗑️';x.setAttribute('aria-label','삭제');x.onclick=()=>{if(uid)KS.delItem(uid,i.id).catch(e=>alertMsg(KS.errText(e)))};a.append(x);
@@ -203,12 +211,37 @@ function li(i,left,day){const el=document.createElement('li');if(!day&&isDone(i)
 function gcal(i,day){const[h,mi]=(i.time||'09:00').split(':').map(Number);const s=new Date(day);s.setHours(h,mi,0,0);const e=new Date(s.getTime()+60*60000);
   const f=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(i.title)+'&dates='+f(s)+'/'+f(e)+'&details='+encodeURIComponent('콩이 비서에서 추가')}
-function render(){const n=new Date(),T=items.filter(i=>occurs(i,n)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+function render(){const items=allItems();const n=new Date(),T=items.filter(i=>occurs(i,n)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
   $('#lToday').replaceChildren(...(T.length?T.map(i=>li(i,i.time||'종일')):[Object.assign(document.createElement('span'),{className:'empty',textContent:'오늘은 비어 있어요.'})]));
   const up=[];for(let k=1;k<=7;k++){const d=new Date(n);d.setDate(d.getDate()+k);items.filter(i=>(!i.repeat||i.repeat==='none'||i.repeat==='weekly')&&occurs(i,d)).sort((a,b)=>(a.time||'').localeCompare(b.time||'')).forEach(i=>up.push(li(i,`${d.getMonth()+1}/${d.getDate()}`,d)))}
   $('#lNext').replaceChildren(...(up.length?up:[Object.assign(document.createElement('span'),{className:'empty',textContent:'일주일 안에는 없어요.'})]));
   const left=T.filter(i=>!isDone(i)).length;$('#cnt').textContent=left?left+'개 남음':''}
 function save(it){if(!uid)return;KS.setItem(uid,it).catch(e=>alertMsg(KS.errText(e)))}
+/* 구글 캘린더 직접 연결 (토큰은 1시간짜리 · 이 폰에만) */
+const GCID='913099804404-gdljbkop9s455r377aqf64nnjnohgj0f.apps.googleusercontent.com';
+const gTok=()=>{const o=ls.get('kong.gtok',null);return o&&o.exp>Date.now()?o.t:''};
+let gClient=null;
+function gAsk(silent){return new Promise((res,rej)=>{if(!window.google||!google.accounts||!google.accounts.oauth2){rej(new Error('구글 연결 도구를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.'));return}
+  gClient=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:'https://www.googleapis.com/auth/calendar.events',
+    callback:r=>{if(r&&r.access_token&&google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/calendar.events')){ls.set('kong.gtok',{t:r.access_token,exp:Date.now()+(+r.expires_in-60)*1000});ls.set('kong.gdirect',true);res(r.access_token)}else rej(new Error('캘린더 권한에 체크해 주세요.'))},
+    error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'창이 닫혔어요. 다시 눌러 주세요.':'연결하지 못했어요.'))});
+  gClient.requestAccessToken({prompt:silent?'':'consent'})})}
+async function gApi(p,opt){const t=gTok();if(!t)throw new Error('auth');const r=await fetch('https://www.googleapis.com/calendar/v3/'+p,Object.assign({},opt,{headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'}}));
+  if(r.status===401){ls.set('kong.gtok',null);throw new Error('auth')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
+async function gLoad(){if(!gTok()){gUi();return}const s0=new Date();s0.setHours(0,0,0,0);const e0=new Date(s0);e0.setDate(e0.getDate()+8);
+  try{const j=await gApi('calendars/primary/events?'+new URLSearchParams({timeMin:s0.toISOString(),timeMax:e0.toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'}));
+    gExt=(j.items||[]).filter(e=>e.status!=='cancelled'&&e.start).map(e=>{const raw=e.start.dateTime||e.start.date,all=!e.start.dateTime,d=all?pYmd(raw):new Date(raw);
+      return{id:'g_'+e.id,gid:e.id,title:String(e.summary||'(제목 없음)').slice(0,80),date:ymd(d),time:all?'':`${pad(d.getHours())}:${pad(d.getMinutes())}`,repeat:'none',src:'cal',from:'구글'}});
+    render()}catch(e){if(e.message!=='auth')$('#gcMsg').textContent='구글 캘린더를 불러오지 못했어요.'}gUi()}
+function gUi(){const on=!!gTok(),was=ls.get('kong.gdirect',false);$('#gcOff').hidden=!was;
+  $('#gcBtn').textContent=on?'📅 새로고침':was?'📅 구글 캘린더 다시 연결':'📅 구글 캘린더 연결';
+  if(on)$('#gcMsg').textContent=`✅ 구글 캘린더 연결됨 · 일정 ${gExt.length}개 · 콩이에서 넣은 일정도 구글에 저장돼요.`;
+  else if(was)$('#gcMsg').textContent='보안을 위해 연결이 1시간마다 쉬어요. 버튼을 한 번 눌러 다시 이어 주세요.'}
+$('#gcBtn').onclick=async()=>{if(gTok()){gLoad();return}try{await gAsk(ls.get('kong.gdirect',false));await gLoad();react('joy',900)}catch(e){$('#gcMsg').textContent=e.message}};
+$('#gcOff').onclick=()=>{const t=gTok();if(t&&window.google)try{google.accounts.oauth2.revoke(t,()=>{})}catch(e){}ls.set('kong.gtok',null);ls.set('kong.gdirect',false);gExt=[];render();gUi();$('#gcMsg').textContent='구글 캘린더 연결을 해제했어요.'};
+function toGEv(it){const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Seoul';const[h,m]=(it.time||'09:00').split(':').map(Number);const st=pYmd(it.date);st.setHours(h,m,0,0);const en=new Date(+st+3600000);
+  const f=d=>`${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;return{summary:it.title,start:{dateTime:f(st),timeZone:tz},end:{dateTime:f(en),timeZone:tz},reminders:{useDefault:false,overrides:[{method:'popup',minutes:+it.lead||10}]}}}
+function addItem(it){if(gTok())gApi('calendars/primary/events',{method:'POST',body:JSON.stringify(toGEv(it))}).then(j=>{if(j&&j.id){save({...it,gid:j.id});gLoad()}}).catch(()=>{});save(it)}
 function alertMsg(t){bubble('ko',t)}
 
 /* 대화 */
@@ -244,7 +277,7 @@ $('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#as
   const adds=[],links=[];String(r.text).replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})\|([^\]]{1,80})\]\]/g,(m,d,t,ti)=>{adds.push({date:d,time:t,title:ti.trim()})}).replace(/\[\[링크\|([^|\]]{1,20})\|([^\]]{0,80})\]\]/g,(m,s,q2)=>{links.push([s.trim(),q2.trim()])});
   const shown=clean(r.text);kb.textContent=shown;chat.push({role:'assistant',content:shown});
   adds.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=`＋ ${x.date.slice(5).replace('-','/')} ${x.time} ${x.title} 일정 추가`;
-    b.onclick=()=>{save({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:x.title,date:x.date,time:x.time,repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()});b.disabled=true;b.textContent='추가했어요 ✓';react('joy',1200)};kb.append(document.createElement('br'),b)});
+    b.onclick=()=>{addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:x.title,date:x.date,time:x.time,repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()});b.disabled=true;b.textContent='추가했어요 ✓';react('joy',1200)};kb.append(document.createElement('br'),b)});
   links.slice(0,4).forEach(([s,q2])=>{const f=SITES[s.replace(/\s/g,'')]||SITES['네이버검색'];const a=document.createElement('a');a.className='pill go';a.href=f(q2);a.target='_blank';a.rel='noopener';a.textContent='🔗 '+(SITES[s.replace(/\s/g,'')]?s:'네이버검색')+' · '+q2;kb.append(document.createElement('br'),a)});
   $('#chat').scrollTop=$('#chat').scrollHeight;react('joy',900)});
 $('#keyBtn').onclick=()=>{onboard();$('#chat').scrollIntoView({behavior:'smooth'})};
@@ -267,7 +300,7 @@ $('#outBtn').onclick=()=>KS.signOut();
 if(!KS||!KS.init(window.KONG_FIREBASE)){$('#loading').textContent='콩이 설정을 불러오지 못했어요.'}
 else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   $('#join').hidden=true;
-  if(!u){uid=null;items=[];$('#main').hidden=true;$('#login').hidden=false;return}
+  if(!u){uid=null;items=[];pcExt=[];gExt=[];if(unsubExt){unsubExt();unsubExt=null}$('#main').hidden=true;$('#login').hidden=false;return}
   uid=u.uid;$('#who').textContent=u.email;
   const member=await KS.isMember(uid);
   if(!member){const c=pendingCode,isNew=pendingNew;pendingCode='';pendingNew=false;let ok=false;
@@ -277,7 +310,8 @@ else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   pendingCode='';pendingNew=false;
   $('#who').textContent=u.email;$('#login').hidden=true;$('#main').hidden=false;$('#pw').value='';
   if(!$('#chat').children.length){if(ls.get('kong.gkey',''))bubble('ko','콩이예요! 일정 넣기, 장소 찾기, 답장 쓰기… 편하게 말해 주세요.\n예: "내일 3시 거래처 미팅 넣어줘"');else onboard()}
-  unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)))});
+  unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)));
+  if(unsubExt)unsubExt();unsubExt=KS.watchExt(uid,d=>{pcExt=(d&&Array.isArray(d.items)?d.items:[]).map(x=>({...x,src:'cal'}));render()});gLoad()});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
