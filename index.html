@@ -75,6 +75,7 @@ li.done .ttl{text-decoration:line-through;color:var(--soft)}
 h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
 .gcbox{margin-top:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.6);display:grid;gap:6px;font-size:14px}.bdg{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#E3F2D9;color:#3B6E22;margin-left:6px;vertical-align:middle}
 #fileBtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;font-size:18px;flex:none}.fprog{font-size:13px;color:var(--soft)}
+#micBtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--soft);display:grid;place-items:center;flex:none}#micBtn.on{background:#E5483A;border-color:#E5483A;color:#fff;animation:mpulse 1s ease-in-out infinite}@keyframes mpulse{50%{box-shadow:0 0 0 7px rgba(229,72,58,.22)}}
 </style>
 </head>
 <body>
@@ -163,7 +164,7 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
         <g class="k-mark"><path d="M107 20v13"/><circle cx="107" cy="41" r="2.6"/></g>
       </svg></div><h1>무엇을 도와드릴까요?<span class="who" id="who"></span></h1><button class="pill" id="outBtn">로그아웃</button></header>
   <div id="chat" aria-live="polite"></div>
-  <form id="askF" autocomplete="off"><button type="button" id="fileBtn" aria-label="PC로 파일 보내기" title="PC로 파일 보내기">📎</button><input type="file" id="fileIn" multiple hidden><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
+  <form id="askF" autocomplete="off"><button type="button" id="fileBtn" aria-label="PC로 파일 보내기" title="PC로 파일 보내기">📎</button><input type="file" id="fileIn" multiple hidden><button type="button" id="micBtn" aria-label="말로 물어보기" title="말로 물어보기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
   <details id="inbox" open hidden><summary>📥 받은 파일 <span class="cnt" id="inCnt"></span></summary><ul id="lIn"></ul><p class="meta">PC 콩이에서 보낸 파일이에요. 받으면 목록에서 사라지고, 안 받아도 7일 뒤 정리돼요.</p></details>
   <details id="sched" open><summary>📋 내 일정 <span class="cnt" id="cnt"></span></summary>
     <h3>오늘</h3><ul id="lToday"></ul><h3>다가오는 7일</h3><ul id="lNext"></ul>
@@ -299,6 +300,15 @@ function renderInbox(list){$('#inbox').hidden=!list.length;$('#inCnt').textConte
         await KS.delFile(uid,f).catch(()=>{});react('joy',900)}catch(e){b.disabled=false;b.textContent='다시 받기'}};
     li.append(t,b);return li}))}
 $('#fileBtn').onclick=()=>$('#fileIn').click();
+/* 말로 묻기: 폰 자체 음성 인식 */
+{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,said='';
+ $('#micBtn').onclick=()=>{if(rec){rec.stop();return}
+   if(!SR){$('#askQ').focus();bubble('ko','이 브라우저는 음성 인식을 지원하지 않아요. 키보드의 🎤(받아쓰기)를 눌러 말해 주세요.');return}
+   rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;said='';$('#micBtn').classList.add('on');$('#askQ').placeholder='듣고 있어요… 말해 주세요';
+   rec.onresult=e=>{said=[...e.results].map(r=>r[0].transcript).join('');$('#askQ').value=said};
+   rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('ko','마이크 권한을 허용해 주세요. (설정 → 사파리/크롬 → 마이크)')};
+   rec.onend=()=>{rec=null;$('#micBtn').classList.remove('on');$('#askQ').placeholder='콩이에게 말하기 (예: 내일 3시 회의 넣어줘)';if(said.trim()){$('#askQ').value=said.trim();$('#askF').requestSubmit()}};
+   try{rec.start()}catch(e){rec=null;$('#micBtn').classList.remove('on')}}}
 $('#fileIn').onchange=()=>{const f=$('#fileIn').files;if(f&&f.length)sendToPc(f);$('#fileIn').value=''};
 function quickConnect(q){if(/파일/.test(q)&&/(보내|전송|올려)/.test(q)&&q.length<40){bubble('user',q);$('#askQ').value='';bubble('ko','PC로 보낼 파일을 골라 주세요.');$('#fileIn').click();return true}
   if(quickCall(q))return true;if(!/(연결|연동|이어|등록해)/.test(q)||q.length>60)return false;
