@@ -304,10 +304,12 @@ $('#fileBtn').onclick=()=>$('#fileIn').click();
 {const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,said='';
  $('#micBtn').onclick=()=>{if(rec){rec.stop();return}
    if(!SR){$('#askQ').focus();bubble('ko','이 브라우저는 음성 인식을 지원하지 않아요. 키보드의 🎤(받아쓰기)를 눌러 말해 주세요.');return}
-   rec=new SR();rec.lang='ko-KR';rec.interimResults=true;rec.continuous=false;said='';$('#micBtn').classList.add('on');$('#askQ').placeholder='듣고 있어요… 말해 주세요';
-   rec.onresult=e=>{said=[...e.results].map(r=>r[0].transcript).join('');$('#askQ').value=said};
-   rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('ko','마이크 권한을 허용해 주세요. (설정 → 사파리/크롬 → 마이크)')};
-   rec.onend=()=>{rec=null;$('#micBtn').classList.remove('on');$('#askQ').placeholder='콩이에게 말하기 (예: 내일 3시 회의 넣어줘)';if(said.trim()){$('#askQ').value=said.trim();$('#askF').requestSubmit()}};
+   const me=new SR();rec=me;me.lang='ko-KR';me.interimResults=true;me.continuous=false;said='';$('#micBtn').classList.add('on');$('#askQ').placeholder='듣고 있어요… 말해 주세요';
+   me.onresult=e=>{if(rec!==me)return;said=[...e.results].map(r=>r[0].transcript).join('');$('#askQ').value=said};
+   me.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('ko','마이크 권한을 허용해 주세요. (설정 → 사파리/크롬 → 마이크)')};
+   me.onend=()=>{if(rec!==me)return;rec=null;$('#micBtn').classList.remove('on');$('#askQ').placeholder='콩이에게 말하기 (예: 내일 3시 회의 넣어줘)';
+     const t=said.trim();said='';if(!t){$('#askQ').value='';return}
+     const go=n=>{if(busy&&n<40){setTimeout(()=>go(n+1),500);return}$('#askQ').value=t;$('#askF').requestSubmit();setTimeout(()=>{if($('#askQ').value.trim()===t)$('#askQ').value=''},300)};go(0)};
    try{rec.start()}catch(e){rec=null;$('#micBtn').classList.remove('on')}}}
 $('#fileIn').onchange=()=>{const f=$('#fileIn').files;if(f&&f.length)sendToPc(f);$('#fileIn').value=''};
 function quickConnect(q){if(/파일/.test(q)&&/(보내|전송|올려)/.test(q)&&q.length<40){bubble('user',q);$('#askQ').value='';bubble('ko','PC로 보낼 파일을 골라 주세요.');$('#fileIn').click();return true}
