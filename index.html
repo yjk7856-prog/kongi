@@ -69,6 +69,9 @@ li.done .ttl{text-decoration:line-through;color:var(--soft)}
 .acts{display:flex;gap:2px}
 .ic{width:42px;height:42px;border:0;background:transparent;border-radius:12px;font-size:18px}
 .empty{display:block;color:var(--soft);font-size:14px}
+#login .keep{display:flex;align-items:center;gap:8px;justify-content:flex-start;font-size:15px}#login .keep input{width:20px;min-height:20px;accent-color:var(--coral)}
+.or{color:var(--soft);font-size:13px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;justify-content:center;width:100%;max-width:360px;background:#fff;color:#1f1f1f;border-color:#dadce0}
 h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
 </style>
 </head>
@@ -112,9 +115,13 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
     <input type="email" id="em" placeholder="이메일" autocomplete="username" required>
     <input type="password" id="pw" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" required>
     <input id="code" placeholder="회사 코드 (처음 가입할 때만)" autocomplete="off">
+    <label class="keep"><input type="checkbox" id="keep" checked> 로그인 상태 유지</label>
     <button class="pill main" id="inBtn">로그인</button>
     <div class="row"><button type="button" class="pill" id="upBtn">처음이에요 (회원가입)</button><button type="button" class="pill" id="rsBtn">비밀번호 찾기</button></div>
   </form>
+  <div class="or">또는</div>
+  <button type="button" class="pill gbtn" id="gBtn"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Google로 계속하기</button>
+  <p class="meta">Google로 처음 들어오면 회사 코드를 한 번 물어봐요.</p>
   <p id="loginMsg"></p>
 </section>
 
@@ -246,9 +253,12 @@ $('#keyDel').onclick=()=>{ls.set('kong.gkey','');bubble('ko','제미나이 키�
 /* 로그인 */
 const lmsg=t=>$('#loginMsg').textContent=t||'';
 const creds=()=>[$('#em').value.trim(),$('#pw').value];
-$('#loginF').addEventListener('submit',async e=>{e.preventDefault();lmsg('');try{await KS.signIn(...creds())}catch(err){lmsg(KS.errText(err))}});
-let pendingCode='';
-$('#upBtn').onclick=async()=>{const[e,p]=creds(),c=$('#code').value.trim();if(!e||!p){lmsg('이메일과 비밀번호(6자 이상)를 먼저 적어 주세요.');return}if(!c){lmsg('회사 코드를 넣어 주세요. 관리자에게 받을 수 있어요.');return}lmsg('');pendingCode=c;try{await KS.signUp(e,p)}catch(err){pendingCode='';lmsg(KS.errText(err))}};
+const keep=()=>{const on=$('#keep').checked;ls.set('kong.keep',on);if(on)ls.set('kong.email',$('#em').value.trim());return KS.remember(on)};
+$('#em').value=ls.get('kong.email','');$('#keep').checked=ls.get('kong.keep',true);
+$('#loginF').addEventListener('submit',async e=>{e.preventDefault();lmsg('');await keep();try{await KS.signIn(...creds())}catch(err){lmsg(KS.errText(err))}});
+$('#gBtn').onclick=async()=>{lmsg('');const c=$('#code').value.trim();pendingCode=c;pendingNew=false;await keep();try{await KS.google()}catch(err){pendingCode='';lmsg(KS.errText(err))}};
+let pendingCode='',pendingNew=false;
+$('#upBtn').onclick=async()=>{const[e,p]=creds(),c=$('#code').value.trim();if(!e||!p){lmsg('이메일과 비밀번호(6자 이상)를 먼저 적어 주세요.');return}if(!c){lmsg('회사 코드를 넣어 주세요. 관리자에게 받을 수 있어요.');return}lmsg('');pendingCode=c;pendingNew=true;await keep();try{await KS.signUp(e,p)}catch(err){pendingCode='';lmsg(KS.errText(err))}};
 $('#joinOut').onclick=()=>KS.signOut();
 $('#joinBtn').onclick=async()=>{const c=$('#code2').value.trim();if(!c||!uid)return;try{await KS.join(uid,c,$('#who').textContent);location.reload()}catch(e){$('#joinMsg').textContent='회사 코드가 맞지 않아요.'}};
 $('#rsBtn').onclick=async()=>{const[e]=creds();if(!e){lmsg('이메일을 먼저 적어 주세요.');return}try{await KS.reset(e);lmsg('비밀번호 재설정 메일을 보냈어요.')}catch(err){lmsg(KS.errText(err))}};
@@ -259,8 +269,12 @@ else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   $('#join').hidden=true;
   if(!u){uid=null;items=[];$('#main').hidden=true;$('#login').hidden=false;return}
   uid=u.uid;$('#who').textContent=u.email;
-  if(pendingCode){const c=pendingCode;pendingCode='';try{await KS.join(uid,c,u.email)}catch(e){await KS.dropNewAccount();lmsg('회사 코드가 맞지 않아요. 관리자에게 다시 확인해 주세요.');return}}
-  else if(!(await KS.isMember(uid))){$('#login').hidden=true;$('#main').hidden=true;$('#join').hidden=false;return}
+  const member=await KS.isMember(uid);
+  if(!member){const c=pendingCode,isNew=pendingNew;pendingCode='';pendingNew=false;let ok=false;
+    if(c){try{await KS.join(uid,c,u.email);ok=true}catch(e){ok=false}}
+    if(!ok){if(c&&isNew){await KS.dropNewAccount();lmsg('회사 코드가 맞지 않아요. 관리자에게 다시 확인해 주세요.');return}
+      $('#login').hidden=true;$('#main').hidden=true;$('#join').hidden=false;$('#joinMsg').textContent=c?'회사 코드가 맞지 않아요. 다시 넣어 주세요.':'';return}}
+  pendingCode='';pendingNew=false;
   $('#who').textContent=u.email;$('#login').hidden=true;$('#main').hidden=false;$('#pw').value='';
   if(!$('#chat').children.length){if(ls.get('kong.gkey',''))bubble('ko','콩이예요! 일정 넣기, 장소 찾기, 답장 쓰기… 편하게 말해 주세요.\n예: "내일 3시 거래처 미팅 넣어줘"');else onboard()}
   unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)))});
