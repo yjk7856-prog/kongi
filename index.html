@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>콩이 비서</title>
+<meta name="description" content="일정을 챙겨 주는 캐릭터 비서 콩이의 모바일 버전">
+<meta name="theme-color" content="#FFE9DC">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* 콩이 모바일: 대화 중심, 한 손으로 쓰는 세로 화면 */
+:root{color-scheme:light dark;--bg:light-dark(#FFE9DC,#1E1B1A);--paper:light-dark(#FFFDF8,#2A2624);--ink:light-dark(#3A2F2A,#F4ECE4);--soft:light-dark(#8A7A70,#B5A79C);--line:light-dark(#EEDFD3,#3D3633);--skin:#FFF8EC;--edge:#4A3A33;--cheek:#FFB0A8;--leaf:#7CC46E;--coral:#FF6F5E}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif}
+body{min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,.jua{font-family:Jua,sans-serif;font-weight:400}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 24px}
+.pill{border:2px solid var(--edge);background:var(--paper);border-radius:999px;padding:8px 16px;min-height:44px;font-size:15px}
+.pill.main{background:var(--coral);border-color:var(--coral);color:#fff}
+.pill.go{border-color:light-dark(#4E8A45,#9FD394);color:light-dark(#2F6B28,#BFE8B4);text-decoration:none;display:inline-flex;align-items:center}
+input{font-size:16px;min-height:46px;border:2px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--paper);width:100%}
+.meta{font-size:13px;color:var(--soft)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 캐릭터 */
+.kongi{width:92px;height:92px;flex:none}
+.bod{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.4s ease-in-out infinite}
+.shut,.joy,.k-oh,.zzz,.k-mark{opacity:0}
+.kongi.think .bod{animation:waddle .5s ease-in-out infinite}
+.kongi.joy .open{opacity:0}.kongi.joy .joy{opacity:1}
+@keyframes breathe{50%{transform:scale(1.035,.975)}}
+@keyframes waddle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-4px)}}
+/* 로그인 */
+#login{display:grid;gap:12px;justify-items:center;padding-top:8vh;text-align:center}
+#login h1{font-size:30px;margin:0}
+#login form{display:grid;gap:10px;width:100%;max-width:360px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#loginMsg{color:#B3261E;min-height:1.4em;margin:0}
+/* 메인 */
+header{display:flex;align-items:center;gap:10px}
+header h1{font-size:23px;margin:0;line-height:1.2;flex:1}
+header .who{font-size:12px;color:var(--soft);display:block;font-family:"Gowun Dodum",sans-serif}
+#chat{background:light-dark(#fff,#211E1C);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 0 10px;display:flex;flex-direction:column;gap:10px;min-height:38dvh;max-height:56dvh;overflow:auto}
+.msg{max-width:88%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:light-dark(#EDE7E2,#3A3431);border-bottom-right-radius:6px}
+.msg.ko{align-self:flex-start;background:light-dark(#F1F9EE,#22301F);border:1.5px solid light-dark(#BFE0B4,#3F6B36);border-bottom-left-radius:6px}
+.msg.ko::before{content:"🌱 콩이";display:block;font:13px Jua,sans-serif;color:light-dark(#4E8A45,#9FD394)}
+.msg .pill{margin:8px 6px 0 0;min-height:38px;font-size:14px}
+.msg input{margin-top:8px}
+#askF{display:flex;gap:6px;align-items:center;padding:4px 4px 4px 14px;background:var(--paper);border:2px solid var(--edge);border-radius:999px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom))}
+#askF input{border:0;background:transparent;padding:4px 0}#askF input:focus{outline:none}
+#askBtn{width:46px;height:46px;border-radius:50%;border:0;background:var(--edge);color:#fff;display:grid;place-items:center;flex:none}
+#askBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+details{margin-top:14px;background:var(--paper);border-radius:18px;padding:4px 14px}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font:400 18px Jua,sans-serif;list-style:none}
+summary::-webkit-details-marker{display:none}summary::after{content:'▾';margin-left:auto;color:var(--soft)}
+.cnt{font:13px "Gowun Dodum",sans-serif;background:var(--coral);color:#fff;border-radius:999px;padding:1px 9px}.cnt:empty{display:none}
+ul{list-style:none;margin:0 0 10px;padding:0}
+li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 0;border-top:1px dashed var(--line)}
+li:first-child{border-top:0}
+.t{font:400 18px Jua,sans-serif;white-space:nowrap}
+li.done .ttl{text-decoration:line-through;color:var(--soft)}
+.acts{display:flex;gap:2px}
+.ic{width:42px;height:42px;border:0;background:transparent;border-radius:12px;font-size:18px}
+.empty{display:block;color:var(--soft);font-size:14px}
+h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="loading" class="jua" style="text-align:center;padding-top:30vh;color:var(--soft)">콩이를 깨우는 중…</section>
+
+<section id="login" hidden>
+  <div class="kongi" id="k1"><svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+        <style>
+        .k-sh{fill:#4A3A33;opacity:.14}.k-skin{fill:#FFF8EC;stroke:#4A3A33;stroke-width:3;stroke-linejoin:round}
+        .k-arm ellipse{fill:#FFF8EC;stroke:#4A3A33;stroke-width:3}.k-shine{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;opacity:.9}
+        .k-stem{fill:none;stroke:#4E8A45;stroke-width:3;stroke-linecap:round}.k-leaf{fill:#7CC46E;stroke:#4E8A45;stroke-width:2.4;stroke-linejoin:round}
+        .k-eye{fill:#4A3A33}.k-hl{fill:#fff}.k-line{fill:none;stroke:#4A3A33;stroke-width:3;stroke-linecap:round}
+        .k-cheek{fill:#FFB0A8;opacity:.85}.k-oh{fill:#C9524A;stroke:#4A3A33;stroke-width:2.4}
+        .k-z{font:700 13px Jua,sans-serif;fill:#8A7A70}.k-mark path{stroke:#FF6F5E;stroke-width:4.5;stroke-linecap:round}.k-mark circle{fill:#FF6F5E}
+        </style>
+        <ellipse class="k-sh" cx="60" cy="111" rx="31" ry="4.5"/>
+        <g class="bod">
+          <g class="k-arm al"><ellipse cx="22" cy="86" rx="7" ry="5.5"/></g>
+          <g class="k-arm ar"><ellipse cx="98" cy="86" rx="7" ry="5.5"/></g>
+          <path class="k-skin" d="M18 74C18 44 36 28 60 28S102 44 102 74C102 98 85 108 60 108S18 98 18 74Z"/>
+          <path class="k-shine" d="M33 55C36 46 42 40 50 37"/>
+          <g class="sprout"><path class="k-stem" d="M60 29C60 22 61 18 63 14"/><path class="k-leaf" d="M63 15C58 6 49 6 44 9C49 15 56 17 63 15Z"/><path class="k-leaf" d="M63 15C68 5 78 5 83 9C78 16 70 18 63 15Z"/></g>
+          <g class="eyes">
+            <g class="open"><circle class="k-eye" cx="46" cy="68" r="4.8"/><circle class="k-eye" cx="74" cy="68" r="4.8"/><circle class="k-hl" cx="47.7" cy="66.2" r="1.6"/><circle class="k-hl" cx="75.7" cy="66.2" r="1.6"/></g>
+            <path class="k-line shut" d="M41 69Q46 72.5 51 69M69 69Q74 72.5 79 69"/>
+            <path class="k-line joy" d="M41 71Q46 64 51 71M69 71Q74 64 79 71"/>
+          </g>
+          <ellipse class="k-cheek" cx="36" cy="78" rx="7" ry="4.2"/><ellipse class="k-cheek" cx="84" cy="78" rx="7" ry="4.2"/>
+          <path class="k-line smile" d="M55.5 77Q60 81.5 64.5 77"/>
+          <ellipse class="k-oh" cx="60" cy="80" rx="3.4" ry="4.2"/>
+        </g>
+        <g class="zzz"><text class="k-z" x="90" y="34">z</text><text class="k-z" x="100" y="22">Z</text></g>
+        <g class="k-mark"><path d="M107 20v13"/><circle cx="107" cy="41" r="2.6"/></g>
+      </svg></div>
+  <h1>콩이 비서</h1>
+  <p class="meta">PC 콩이와 같은 계정으로 로그인하면 일정이 똑같이 보여요.</p>
+  <form id="loginF" autocomplete="on">
+    <input type="email" id="em" placeholder="이메일" autocomplete="username" required>
+    <input type="password" id="pw" placeholder="비밀번호 (6자 이상)" autocomplete="current-password" required>
+    <input id="code" placeholder="회사 코드 (처음 가입할 때만)" autocomplete="off">
+    <button class="pill main" id="inBtn">로그인</button>
+    <div class="row"><button type="button" class="pill" id="upBtn">처음이에요 (회원가입)</button><button type="button" class="pill" id="rsBtn">비밀번호 찾기</button></div>
+  </form>
+  <p id="loginMsg"></p>
+</section>
+
+<section id="join" hidden style="text-align:center;padding-top:10vh;display:grid;gap:12px">
+  <h1 class="jua" style="margin:0">회사 코드를 넣어 주세요</h1><p class="meta">관리자에게 받은 코드를 넣어야 일정을 저장할 수 있어요.</p>
+  <input id="code2" placeholder="회사 코드" autocomplete="off"><button class="pill main" id="joinBtn" type="button">확인</button><button class="pill" id="joinOut" type="button">로그아웃</button><p id="joinMsg" style="color:#B3261E"></p></section>
+
+<section id="main" hidden>
+  <header><div class="kongi" id="k2"><svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+        <style>
+        .k-sh{fill:#4A3A33;opacity:.14}.k-skin{fill:#FFF8EC;stroke:#4A3A33;stroke-width:3;stroke-linejoin:round}
+        .k-arm ellipse{fill:#FFF8EC;stroke:#4A3A33;stroke-width:3}.k-shine{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;opacity:.9}
+        .k-stem{fill:none;stroke:#4E8A45;stroke-width:3;stroke-linecap:round}.k-leaf{fill:#7CC46E;stroke:#4E8A45;stroke-width:2.4;stroke-linejoin:round}
+        .k-eye{fill:#4A3A33}.k-hl{fill:#fff}.k-line{fill:none;stroke:#4A3A33;stroke-width:3;stroke-linecap:round}
+        .k-cheek{fill:#FFB0A8;opacity:.85}.k-oh{fill:#C9524A;stroke:#4A3A33;stroke-width:2.4}
+        .k-z{font:700 13px Jua,sans-serif;fill:#8A7A70}.k-mark path{stroke:#FF6F5E;stroke-width:4.5;stroke-linecap:round}.k-mark circle{fill:#FF6F5E}
+        </style>
+        <ellipse class="k-sh" cx="60" cy="111" rx="31" ry="4.5"/>
+        <g class="bod">
+          <g class="k-arm al"><ellipse cx="22" cy="86" rx="7" ry="5.5"/></g>
+          <g class="k-arm ar"><ellipse cx="98" cy="86" rx="7" ry="5.5"/></g>
+          <path class="k-skin" d="M18 74C18 44 36 28 60 28S102 44 102 74C102 98 85 108 60 108S18 98 18 74Z"/>
+          <path class="k-shine" d="M33 55C36 46 42 40 50 37"/>
+          <g class="sprout"><path class="k-stem" d="M60 29C60 22 61 18 63 14"/><path class="k-leaf" d="M63 15C58 6 49 6 44 9C49 15 56 17 63 15Z"/><path class="k-leaf" d="M63 15C68 5 78 5 83 9C78 16 70 18 63 15Z"/></g>
+          <g class="eyes">
+            <g class="open"><circle class="k-eye" cx="46" cy="68" r="4.8"/><circle class="k-eye" cx="74" cy="68" r="4.8"/><circle class="k-hl" cx="47.7" cy="66.2" r="1.6"/><circle class="k-hl" cx="75.7" cy="66.2" r="1.6"/></g>
+            <path class="k-line shut" d="M41 69Q46 72.5 51 69M69 69Q74 72.5 79 69"/>
+            <path class="k-line joy" d="M41 71Q46 64 51 71M69 71Q74 64 79 71"/>
+          </g>
+          <ellipse class="k-cheek" cx="36" cy="78" rx="7" ry="4.2"/><ellipse class="k-cheek" cx="84" cy="78" rx="7" ry="4.2"/>
+          <path class="k-line smile" d="M55.5 77Q60 81.5 64.5 77"/>
+          <ellipse class="k-oh" cx="60" cy="80" rx="3.4" ry="4.2"/>
+        </g>
+        <g class="zzz"><text class="k-z" x="90" y="34">z</text><text class="k-z" x="100" y="22">Z</text></g>
+        <g class="k-mark"><path d="M107 20v13"/><circle cx="107" cy="41" r="2.6"/></g>
+      </svg></div><h1>무엇을 도와드릴까요?<span class="who" id="who"></span></h1><button class="pill" id="outBtn">로그아웃</button></header>
+  <div id="chat" aria-live="polite"></div>
+  <form id="askF" autocomplete="off"><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
+  <details id="sched" open><summary>📋 내 일정 <span class="cnt" id="cnt"></span></summary>
+    <h3>오늘</h3><ul id="lToday"></ul><h3>다가오는 7일</h3><ul id="lNext"></ul>
+    <p class="meta">📅 를 누르면 폰 캘린더에 넣어서, 콩이를 닫아 두어도 폰이 알림을 줘요.</p></details>
+  <details><summary>⚙ 설정</summary>
+    <p class="meta">대화에는 무료 제미나이 키를 써요. 키는 이 폰에만 저장돼요.</p>
+    <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="keyBtn">제미나이 키 다시 넣기</button><button type="button" class="pill" id="keyDel">키 지우기</button></div>
+    <p class="meta">홈 화면에 추가하면 앱처럼 쓸 수 있어요. 아이폰: 사파리 공유 버튼 → '홈 화면에 추가'. 안드로이드: 크롬 메뉴 → '홈 화면에 추가'.</p>
+  </details>
+</section>
+
+</div>
+<script src="kong-config.js"></script>
+<script src="kongsync.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const WD=['일','월','화','수','목','금','토'];
+const ls={get(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v)}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const KS=window.KongSync;let uid=null,unsub=null,items=[],chat=[],busy=false;
+const kongis=()=>document.querySelectorAll('.kongi');
+const react=(c,ms)=>kongis().forEach(k=>{k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)});
+
+/* 일정 */
+const occurs=(it,day)=>{const ds=ymd(day);if(!it.repeat||it.repeat==='none')return it.date===ds;if(ds<it.date)return false;const w=day.getDay();
+  return it.repeat==='daily'||(it.repeat==='weekdays'&&w>0&&w<6)||(it.repeat==='weekly'&&pYmd(it.date).getDay()===w)};
+const isDone=i=>i.doneOn===ymd(new Date());
+function li(i,left,day){const el=document.createElement('li');if(!day&&isDone(i))el.className='done';
+  const t=document.createElement('span');t.className='t';t.textContent=left;
+  const m=document.createElement('span');const tt=document.createElement('span');tt.className='ttl';tt.textContent=(i.important?'★ ':'')+i.title;m.append(tt);
+  if(day){const s=document.createElement('span');s.className='meta';s.textContent=' · '+WD[day.getDay()]+' '+(i.time||'');m.append(document.createElement('br'),s)}
+  const a=document.createElement('span');a.className='acts';
+  if(!day){const d=document.createElement('button');d.className='ic';d.textContent=isDone(i)?'↩️':'✅';d.setAttribute('aria-label',isDone(i)?'완료 취소':'완료');
+    d.onclick=()=>save({...i,doneOn:isDone(i)?null:ymd(new Date())});a.append(d)}
+  const c=document.createElement('a');c.className='ic';c.style.cssText='display:grid;place-items:center;text-decoration:none';c.textContent='📅';c.title='폰 캘린더에 넣기';c.setAttribute('aria-label','폰 캘린더에 넣기');
+  c.href=gcal(i,day||new Date());c.target='_blank';c.rel='noopener';a.append(c);
+  const x=document.createElement('button');x.className='ic';x.textContent='🗑️';x.setAttribute('aria-label','삭제');x.onclick=()=>{if(uid)KS.delItem(uid,i.id).catch(e=>alertMsg(KS.errText(e)))};a.append(x);
+  el.append(t,m,a);return el}
+function gcal(i,day){const[h,mi]=(i.time||'09:00').split(':').map(Number);const s=new Date(day);s.setHours(h,mi,0,0);const e=new Date(s.getTime()+60*60000);
+  const f=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(i.title)+'&dates='+f(s)+'/'+f(e)+'&details='+encodeURIComponent('콩이 비서에서 추가')}
+function render(){const n=new Date(),T=items.filter(i=>occurs(i,n)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+  $('#lToday').replaceChildren(...(T.length?T.map(i=>li(i,i.time||'종일')):[Object.assign(document.createElement('span'),{className:'empty',textContent:'오늘은 비어 있어요.'})]));
+  const up=[];for(let k=1;k<=7;k++){const d=new Date(n);d.setDate(d.getDate()+k);items.filter(i=>(!i.repeat||i.repeat==='none'||i.repeat==='weekly')&&occurs(i,d)).sort((a,b)=>(a.time||'').localeCompare(b.time||'')).forEach(i=>up.push(li(i,`${d.getMonth()+1}/${d.getDate()}`,d)))}
+  $('#lNext').replaceChildren(...(up.length?up:[Object.assign(document.createElement('span'),{className:'empty',textContent:'일주일 안에는 없어요.'})]));
+  const left=T.filter(i=>!isDone(i)).length;$('#cnt').textContent=left?left+'개 남음':''}
+function save(it){if(!uid)return;KS.setItem(uid,it).catch(e=>alertMsg(KS.errText(e)))}
+function alertMsg(t){bubble('ko',t)}
+
+/* 대화 */
+function bubble(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'me':'ko');d.textContent=text;$('#chat').append(d);$('#chat').scrollTop=$('#chat').scrollHeight;return d}
+const clean=t=>String(t).replace(/\[\[(일정|링크|전화)\|[^\]]*\]\]/g,'').replace(/\*\*/g,'').trim();
+const sysPrompt=()=>{const n=new Date(),up=[];for(let k=0;k<7;k++){const d=new Date(n);d.setDate(d.getDate()+k);items.filter(i=>occurs(i,d)).forEach(i=>up.push(`${ymd(d)} ${i.time||'종일'} ${i.title}`))}
+  return `너는 회사 직원의 휴대폰에 사는 귀여운 비서 캐릭터 '콩이'야. 한국어 존댓말로 친근하게, 핵심부터 3~5문장 이내로 답해. 마크다운 기호는 쓰지 마. 모르는 건 모른다고 말해.\n지금은 ${ymd(n)} ${WD[n.getDay()]}요일 ${pad(n.getHours())}:${pad(n.getMinutes())}이야.\n사용자의 앞으로 7일 일정:\n${up.slice(0,40).join('\n')||'(없음)'}\n사용자가 일정을 넣어 달라고 하면, 답 맨 끝에 일정마다 한 줄씩 정확히 [[일정|YYYY-MM-DD|HH:MM|제목]] 형식으로 적어. 날짜와 시간은 지금 시각을 기준으로 계산해.\n장소를 찾거나 예약하려 하면 답 끝에 [[링크|네이버지도|검색어]]처럼 적어(사이트: 네이버지도, 카카오맵, 구글지도, 네이버검색).`};
+async function gemini(hist){const key=ls.get('kong.gkey','');if(!key)return{error:'no_key'};
+  const body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:hist.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:1,maxOutputTokens:800}};
+  let last='server';
+  for(const [model,search] of [['gemini-flash-latest',true],['gemini-flash-latest',false],['gemini-flash-lite-latest',true],['gemini-flash-lite-latest',false]]){
+    try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(search?{...body,tools:[{google_search:{}}]}:body)});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok){const t=(((j.candidates||[])[0]||{}).content||{}).parts;const text=(t||[]).map(p=>p.text||'').join('').trim();if(text)return{text};continue}
+      const msg=String((j.error&&j.error.message)||'');if(r.status===401||(r.status===400&&/api key/i.test(msg)))return{error:'bad_key'};last=r.status===429?'quota':'server'}
+    catch(e){last='network'}}
+  return{error:last}}
+const ERR={no_key:'',bad_key:'제미나이 키가 맞지 않아요. ⚙ 설정에서 다시 넣어 주세요.',quota:'무료 사용량이 잠깐 찼어요. 1분쯤 뒤에 다시 말해 주세요.',network:'인터넷 연결을 확인해 주세요.',server:'제미나이가 잠시 대답하지 않아요. 조금 뒤 다시 해 주세요.'};
+const SITES={'네이버지도':q=>'https://map.naver.com/p/search/'+encodeURIComponent(q),'카카오맵':q=>'https://map.kakao.com/?q='+encodeURIComponent(q),'구글지도':q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'네이버검색':q=>'https://search.naver.com/search.naver?query='+encodeURIComponent(q)};
+function onboard(){const kb=bubble('ko',`콩이와 대화하려면 무료 제미나이 키가 필요해요. 1분이면 끝나요.\n1) '무료 키 만들기'를 눌러 구글 계정으로 로그인\n2) 'API 키 만들기'를 누르고 키를 복사\n3) 아래 칸에 붙여 넣고 '연결'`);
+  const a=document.createElement('a');a.className='pill go';a.href='https://aistudio.google.com/apikey';a.target='_blank';a.rel='noopener';a.textContent='🔑 무료 키 만들기';
+  const i=document.createElement('input');i.type='password';i.placeholder='여기에 키 붙여 넣기 (AIza…)';
+  const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent='연결';
+  b.onclick=async()=>{const k=i.value.trim();if(k.length<20){i.focus();return}b.disabled=true;ls.set('kong.gkey',k);const r=await gemini([{role:'user',content:'인사 한마디만'}]);b.disabled=false;
+    if(r.error==='bad_key'){ls.set('kong.gkey','');bubble('ko','키가 맞지 않아요. 다시 복사해서 붙여 넣어 주세요.');return}
+    kb.remove();bubble('ko',r.error==='quota'?'연결됐어요! 지금은 무료 사용량이 잠깐 찼으니 1분 뒤에 말 걸어 주세요.':'연결됐어요! 🌱 편하게 말 걸어 주세요.');react('joy',1400)};
+  kb.append(document.createElement('br'),a,i,b)}
+$('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#askQ').value.trim();if(!q||busy)return;
+  if(!ls.get('kong.gkey','')){bubble('user',q);$('#askQ').value='';onboard();return}
+  busy=true;$('#askQ').value='';chat.push({role:'user',content:q});bubble('user',q);const kb=bubble('ko','생각하는 중…');kongis().forEach(k=>k.classList.add('think'));
+  const r=await gemini(chat.slice(-12));busy=false;kongis().forEach(k=>k.classList.remove('think'));
+  if(r.error){kb.textContent=ERR[r.error]||'답을 받지 못했어요.';chat.pop();if(r.error==='no_key')onboard();return}
+  const adds=[],links=[];String(r.text).replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})\|([^\]]{1,80})\]\]/g,(m,d,t,ti)=>{adds.push({date:d,time:t,title:ti.trim()})}).replace(/\[\[링크\|([^|\]]{1,20})\|([^\]]{0,80})\]\]/g,(m,s,q2)=>{links.push([s.trim(),q2.trim()])});
+  const shown=clean(r.text);kb.textContent=shown;chat.push({role:'assistant',content:shown});
+  adds.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=`＋ ${x.date.slice(5).replace('-','/')} ${x.time} ${x.title} 일정 추가`;
+    b.onclick=()=>{save({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:x.title,date:x.date,time:x.time,repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()});b.disabled=true;b.textContent='추가했어요 ✓';react('joy',1200)};kb.append(document.createElement('br'),b)});
+  links.slice(0,4).forEach(([s,q2])=>{const f=SITES[s.replace(/\s/g,'')]||SITES['네이버검색'];const a=document.createElement('a');a.className='pill go';a.href=f(q2);a.target='_blank';a.rel='noopener';a.textContent='🔗 '+(SITES[s.replace(/\s/g,'')]?s:'네이버검색')+' · '+q2;kb.append(document.createElement('br'),a)});
+  $('#chat').scrollTop=$('#chat').scrollHeight;react('joy',900)});
+$('#keyBtn').onclick=()=>{onboard();$('#chat').scrollIntoView({behavior:'smooth'})};
+$('#keyDel').onclick=()=>{ls.set('kong.gkey','');bubble('ko','제미나이 키를 지웠어요.')};
+
+/* 로그인 */
+const lmsg=t=>$('#loginMsg').textContent=t||'';
+const creds=()=>[$('#em').value.trim(),$('#pw').value];
+$('#loginF').addEventListener('submit',async e=>{e.preventDefault();lmsg('');try{await KS.signIn(...creds())}catch(err){lmsg(KS.errText(err))}});
+let pendingCode='';
+$('#upBtn').onclick=async()=>{const[e,p]=creds(),c=$('#code').value.trim();if(!e||!p){lmsg('이메일과 비밀번호(6자 이상)를 먼저 적어 주세요.');return}if(!c){lmsg('회사 코드를 넣어 주세요. 관리자에게 받을 수 있어요.');return}lmsg('');pendingCode=c;try{await KS.signUp(e,p)}catch(err){pendingCode='';lmsg(KS.errText(err))}};
+$('#joinOut').onclick=()=>KS.signOut();
+$('#joinBtn').onclick=async()=>{const c=$('#code2').value.trim();if(!c||!uid)return;try{await KS.join(uid,c,$('#who').textContent);location.reload()}catch(e){$('#joinMsg').textContent='회사 코드가 맞지 않아요.'}};
+$('#rsBtn').onclick=async()=>{const[e]=creds();if(!e){lmsg('이메일을 먼저 적어 주세요.');return}try{await KS.reset(e);lmsg('비밀번호 재설정 메일을 보냈어요.')}catch(err){lmsg(KS.errText(err))}};
+$('#outBtn').onclick=()=>KS.signOut();
+
+if(!KS||!KS.init(window.KONG_FIREBASE)){$('#loading').textContent='콩이 설정을 불러오지 못했어요.'}
+else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
+  $('#join').hidden=true;
+  if(!u){uid=null;items=[];$('#main').hidden=true;$('#login').hidden=false;return}
+  uid=u.uid;$('#who').textContent=u.email;
+  if(pendingCode){const c=pendingCode;pendingCode='';try{await KS.join(uid,c,u.email)}catch(e){await KS.dropNewAccount();lmsg('회사 코드가 맞지 않아요. 관리자에게 다시 확인해 주세요.');return}}
+  else if(!(await KS.isMember(uid))){$('#login').hidden=true;$('#main').hidden=true;$('#join').hidden=false;return}
+  $('#who').textContent=u.email;$('#login').hidden=true;$('#main').hidden=false;$('#pw').value='';
+  if(!$('#chat').children.length){if(ls.get('kong.gkey',''))bubble('ko','콩이예요! 일정 넣기, 장소 찾기, 답장 쓰기… 편하게 말해 주세요.\n예: "내일 3시 거래처 미팅 넣어줘"');else onboard()}
+  unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)))});
+setInterval(render,60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
