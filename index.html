@@ -248,7 +248,7 @@ function alertMsg(t){bubble('ko',t)}
 function bubble(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'me':'ko');d.textContent=text;$('#chat').append(d);$('#chat').scrollTop=$('#chat').scrollHeight;return d}
 const clean=t=>String(t).replace(/\[\[(일정|링크|전화)\|[^\]]*\]\]/g,'').replace(/\*\*/g,'').trim();
 const sysPrompt=()=>{const n=new Date(),up=[];for(let k=0;k<7;k++){const d=new Date(n);d.setDate(d.getDate()+k);items.filter(i=>occurs(i,d)).forEach(i=>up.push(`${ymd(d)} ${i.time||'종일'} ${i.title}`))}
-  return `너는 회사 직원의 휴대폰에 사는 귀여운 비서 캐릭터 '콩이'야. 한국어 존댓말로 친근하게, 핵심부터 3~5문장 이내로 답해. 마크다운 기호는 쓰지 마. 모르는 건 모른다고 말해.\n지금은 ${ymd(n)} ${WD[n.getDay()]}요일 ${pad(n.getHours())}:${pad(n.getMinutes())}이야.\n사용자의 앞으로 7일 일정:\n${up.slice(0,40).join('\n')||'(없음)'}\n사용자가 일정을 넣어 달라고 하면, 답 맨 끝에 일정마다 한 줄씩 정확히 [[일정|YYYY-MM-DD|HH:MM|제목]] 형식으로 적어. 날짜와 시간은 지금 시각을 기준으로 계산해.\n장소를 찾거나 예약하려 하면 답 끝에 [[링크|네이버지도|검색어]]처럼 적어(사이트: 네이버지도, 카카오맵, 구글지도, 네이버검색).`};
+  return `너는 회사 직원의 휴대폰에 사는 귀여운 비서 캐릭터 '콩이'야. 한국어 존댓말로 친근하게, 핵심부터 3~5문장 이내로 답해. 마크다운 기호는 쓰지 마. 모르는 건 모른다고 말해.\n지금은 ${ymd(n)} ${WD[n.getDay()]}요일 ${pad(n.getHours())}:${pad(n.getMinutes())}이야.\n사용자의 앞으로 7일 일정:\n${up.slice(0,40).join('\n')||'(없음)'}\n사용자가 일정을 넣어 달라고 하면, 답 맨 끝에 일정마다 한 줄씩 정확히 [[일정|YYYY-MM-DD|HH:MM|제목]] 형식으로 적어. 날짜와 시간은 지금 시각을 기준으로 계산해.\n장소를 찾거나 예약하려 하면 답 끝에 [[링크|네이버지도|검색어]]처럼 적어(사이트: 네이버지도, 카카오맵, 구글지도, 네이버검색).${'\n전화를 걸어야 하면 통화 대본을 2~4줄로 쓰고, 사용자가 알려 줬거나 아래 연락처에 있는 번호만 [[전화|이름|번호]]로 적어. 절대 추측하지 마.'+(Object.keys(contacts).length?'\n저장된 연락처:\n'+Object.entries(contacts).slice(0,40).map(([k,v])=>'- '+k+': '+v).join('\n'):'')}`};
 async function gemini(hist){const key=ls.get('kong.gkey','');if(!key)return{error:'no_key'};
   const body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:hist.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:1,maxOutputTokens:800}};
   let last='server';
@@ -269,7 +269,16 @@ function onboard(){const kb=bubble('ko',`콩이와 대화하려면 무료 제미
     if(r.error==='bad_key'){ls.set('kong.gkey','');bubble('ko','키가 맞지 않아요. 다시 복사해서 붙여 넣어 주세요.');return}
     kb.remove();bubble('ko',r.error==='quota'?'연결됐어요! 지금은 무료 사용량이 잠깐 찼으니 1분 뒤에 말 걸어 주세요.':'연결됐어요! 🌱 편하게 말 걸어 주세요.');react('joy',1400)};
   kb.append(document.createElement('br'),a,i,b)}
-function quickConnect(q){if(!/(연결|연동|이어|등록해)/.test(q)||q.length>60)return false;
+let contacts=ls.get('kong.contacts',{}),unsubC=null;
+function setContacts(o){contacts=o;ls.set('kong.contacts',o);if(uid)KS.setMeta(uid,'contacts',{list:o,at:Date.now()}).catch(()=>{})}
+function quickCall(q){const sv=q.match(/^(.{1,15}?)\s*(?:번호(?:는|가)?)?\s*((?:\+?82[-\s]?)?0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4})\s*(?:으?로)?\s*(?:저장|기억|등록)/);
+  if(sv){const nm=sv[1].replace(/(의|님)$/,'').trim();bubble('user',q);$('#askQ').value='';setContacts(Object.assign({},contacts,{[nm]:sv[2]}));bubble('ko',`📇 '${nm}' ${sv[2]} 저장했어요. PC 콩이에서도 같이 써요.`);return true}
+  if(!/전화/.test(q)||q.length>50)return false;const m=q.match(/(\+?82[-\s]?)?0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}|1[5-9]\d{2}[-\s]?\d{4}/);let nm='',num=m?m[0]:'';
+  if(!num){const k=q.replace(/\s/g,'');for(const n in contacts)if(k.includes(n.replace(/\s/g,''))&&n.length>nm.length)nm=n;if(nm)num=contacts[nm]}
+  if(!num)return false;bubble('user',q);$('#askQ').value='';const d=num.replace(/[^0-9+]/g,'');
+  const kb=bubble('ko',`📞 ${nm||'이 번호'}(${num})에게 전화할게요.`);const a=document.createElement('a');a.className='pill go';a.href='tel:'+d;a.textContent=`📞 ${nm||num} 전화 걸기`;kb.append(document.createElement('br'),a);
+  setTimeout(()=>{location.href='tel:'+d},400);return true}
+function quickConnect(q){if(quickCall(q))return true;if(!/(연결|연동|이어|등록해)/.test(q)||q.length>60)return false;
   const k=/(구글|지메일|gmail|google)/i.test(q)?'google':/네이버/.test(q)?'네이버 캘린더':/(아웃룩|outlook|365|오피스)/i.test(q)?'아웃룩·MS 365':/(아이폰|icloud|아이클라우드)/i.test(q)?'아이폰 캘린더':/(카카오|톡캘린더)/.test(q)?'카카오 톡캘린더':/(이카운트|erp)/i.test(q)?'이카운트':/(노션|슬랙|트렐로|잔디|notion|slack|zapier|자동화)/i.test(q)?'auto':'';
   if(!k)return false;bubble('user',q);$('#askQ').value='';
   if(k==='google'){const kb=bubble('ko','구글 캘린더를 연결할게요. 아래 버튼을 눌러 주세요.');const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent='📅 구글 캘린더 연결';
@@ -286,6 +295,7 @@ $('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#as
   const shown=clean(r.text);kb.textContent=shown;chat.push({role:'assistant',content:shown});
   adds.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=`＋ ${x.date.slice(5).replace('-','/')} ${x.time} ${x.title} 일정 추가`;
     b.onclick=()=>{addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:x.title,date:x.date,time:x.time,repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()});b.disabled=true;b.textContent='추가했어요 ✓';react('joy',1200)};kb.append(document.createElement('br'),b)});
+  String(r.text).replace(/\[\[전화\|([^|\]]{1,40})\|([^\]]{6,30})\]\]/g,(m,n,num)=>{const d=num.replace(/[^0-9+]/g,'');if(d.length<7||d.length>15)return;const t=document.createElement('a');t.className='pill go';t.href='tel:'+d;t.textContent=`📞 ${n.trim()} 전화 걸기 (${num.trim()})`;kb.append(document.createElement('br'),t)});
   links.slice(0,4).forEach(([s,q2])=>{const f=SITES[s.replace(/\s/g,'')]||SITES['네이버검색'];const a=document.createElement('a');a.className='pill go';a.href=f(q2);a.target='_blank';a.rel='noopener';a.textContent='🔗 '+(SITES[s.replace(/\s/g,'')]?s:'네이버검색')+' · '+q2;kb.append(document.createElement('br'),a)});
   $('#chat').scrollTop=$('#chat').scrollHeight;react('joy',900)});
 $('#keyBtn').onclick=()=>{onboard();$('#chat').scrollIntoView({behavior:'smooth'})};
@@ -319,6 +329,7 @@ else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   $('#who').textContent=u.email;$('#login').hidden=true;$('#main').hidden=false;$('#pw').value='';
   if(!$('#chat').children.length){if(ls.get('kong.gkey',''))bubble('ko','콩이예요! 일정 넣기, 장소 찾기, 답장 쓰기… 편하게 말해 주세요.\n예: "내일 3시 거래처 미팅 넣어줘"');else onboard()}
   unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)));
+  if(unsubC)unsubC();unsubC=KS.watchMeta(uid,'contacts',d=>{if(d&&d.list){contacts=Object.assign({},contacts,d.list);ls.set('kong.contacts',contacts)}});
   if(unsubExt)unsubExt();unsubExt=KS.watchExt(uid,d=>{pcExt=(d&&Array.isArray(d.items)?d.items:[]).map(x=>({...x,src:'cal'}));render()});gLoad()});
 setInterval(render,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
