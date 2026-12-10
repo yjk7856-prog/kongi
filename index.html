@@ -77,6 +77,8 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
 #fileBtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;font-size:18px;flex:none}.fprog{font-size:13px;color:var(--soft)}
 #micBtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;color:var(--soft);display:grid;place-items:center;flex:none}#micBtn.on{background:#E5483A;border-color:#E5483A;color:#fff;animation:mpulse 1s ease-in-out infinite}@keyframes mpulse{50%{box-shadow:0 0 0 7px rgba(229,72,58,.22)}}
 #camBtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;font-size:18px;flex:none}.ph{max-width:60%;border-radius:10px;display:block;margin:4px 0}
+.vsel{display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0 8px}.vsel select{font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:var(--paper)}
+.talk{animation:ktalk .32s ease-in-out infinite alternate}@keyframes ktalk{to{transform:translateY(-3px) scale(1.04)}}
 </style>
 </head>
 <body>
@@ -174,6 +176,7 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
       <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="gcBtn">📅 구글 캘린더 연결</button><button type="button" class="pill" id="gcOff" hidden>연결 해제</button></div>
       <p class="meta">네이버·아웃룩·아이폰 캘린더는 PC 콩이의 '캘린더 연결'에 주소를 넣으면 여기에도 보여요.</p></div></details>
   <details><summary>⚙ 설정</summary>
+    <label class="vsel">🔊 콩이 목소리 <select id="voiceSel"><option value="mic">말로 물을 때만</option><option value="all">항상</option><option value="off">끄기</option></select></label>
     <p class="meta">대화에는 무료 제미나이 키를 써요. 키는 이 폰에만 저장돼요.</p>
     <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="keyBtn">제미나이 키 다시 넣기</button><button type="button" class="pill" id="keyDel">키 지우기</button></div>
     <p class="meta">홈 화면에 추가하면 앱처럼 쓸 수 있어요. 아이폰: 사파리 공유 버튼 → '홈 화면에 추가'. 안드로이드: 크롬 메뉴 → '홈 화면에 추가'.</p>
@@ -302,6 +305,16 @@ function renderInbox(list){$('#inbox').hidden=!list.length;$('#inCnt').textConte
     li.append(t,b);return li}))}
 $('#fileBtn').onclick=()=>$('#fileIn').click();
 /* 📷 사진으로 처리: 명함 → 연락처, 공문·안내문 → 일정, 영수증 → 경비 (무료 제미나이) */
+/* 🔊 콩이 목소리 (폰 자체 음성 합성, 무료) */
+let viaVoice=false,koVoice=null;const vmode=()=>ls.get('kong.voice','mic');
+function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];const ko=vs.filter(v=>/^ko/i.test(v.lang));
+  koVoice=ko.find(v=>/yuna|유나|sora|female|여/i.test(v.name))||ko.find(v=>/google/i.test(v.name))||ko[0]||null}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text,force){if(!window.speechSynthesis)return;const m=vmode();if(!force&&(m==='off'||(m==='mic'&&!viaVoice)))return;
+  const t=String(text).replace(/https?:\/\/\S+/g,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}■●·•※★☆✓]/gu,' ').replace(/\s+/g,' ').trim().slice(0,260);if(!t)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=1.05;u.pitch=1.25;
+    u.onstart=()=>kongis().forEach(k=>k.classList.add('talk'));u.onend=u.onerror=()=>kongis().forEach(k=>k.classList.remove('talk'));speechSynthesis.speak(u)}catch(e){}}
+$('#voiceSel').value=vmode();$('#voiceSel').onchange=()=>{ls.set('kong.voice',$('#voiceSel').value);if($('#voiceSel').value!=='off')speak('안녕하세요, 콩이예요!',true)};
 let expenses=ls.get('kong.exp',[]);
 function saveExp(list){expenses=list;ls.set('kong.exp',list);if(uid)KS.setMeta(uid,'expenses',{list,at:Date.now()}).catch(()=>{})}
 const won=n=>Number(n||0).toLocaleString('ko-KR')+'원';
@@ -317,7 +330,7 @@ async function photoAsk(dataUrl){const key=ls.get('kong.gkey','');if(!key)return
 async function photoGo(file){let du;try{du=await shrink(file)}catch(e){bubble('ko','사진을 열지 못했어요.');return}
   const u=bubble('user','');const im=document.createElement('img');im.className='ph';im.src=du;im.alt='보낸 사진';u.append(im);const kb=bubble('ko','사진을 살펴보는 중…');kongis().forEach(k=>k.classList.add('think'));
   const r=await photoAsk(du);kongis().forEach(k=>k.classList.remove('think'));if(r.error){kb.textContent=r.error==='no_key'?'':ERR[r.error]||'잘 못 봤어요. 다시 찍어 주세요.';if(r.error==='no_key')onboard();return}
-  kb.textContent=clean(r.text);const br=()=>kb.append(document.createElement('br'));const mk=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=t;b.onclick=()=>{fn();b.disabled=true;b.textContent='저장했어요 ✓';react('joy',1000)};br();kb.append(b)};
+  kb.textContent=clean(r.text);speak(kb.textContent);const br=()=>kb.append(document.createElement('br'));const mk=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=t;b.onclick=()=>{fn();b.disabled=true;b.textContent='저장했어요 ✓';react('joy',1000)};br();kb.append(b)};
   r.text.replace(/\[\[연락처\|([^|\]]{1,40})\|([^\]]{6,25})\]\]/g,(m,nm,ph)=>mk(`📇 ${nm.trim()} ${ph.trim()} 연락처 저장`,()=>setContacts(Object.assign({},contacts,{[nm.trim()]:ph.trim()}))));
   r.text.replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})?\|([^\]]{1,80})\]\]/g,(m,d,t,ti)=>mk(`＋ ${d.slice(5).replace('-','/')} ${t||''} ${ti.trim()} 일정 추가`,()=>addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:ti.trim(),date:d,time:t||'09:00',repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()})));
   r.text.replace(/\[\[경비\|(\d{4}-\d{2}-\d{2})\|([^|\]]{1,40})\|([\d,.\s]{1,15})\]\]/g,(m,d,shop,amt)=>{const a=Math.round(Number(String(amt).replace(/[^\d.]/g,'')));mk(`🧾 ${d.slice(5).replace('-','/')} ${shop.trim()} ${won(a)} 경비에 추가`,()=>{saveExp(expenses.concat([{d,shop:shop.trim(),amt:a,at:Date.now()}]));expSummary()})})}
@@ -335,10 +348,11 @@ $('#camIn').onchange=()=>{const f=$('#camIn').files&&$('#camIn').files[0];if(f)p
    me.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')bubble('ko','마이크 권한을 허용해 주세요. (설정 → 사파리/크롬 → 마이크)')};
    me.onend=()=>{if(rec!==me)return;rec=null;$('#micBtn').classList.remove('on');$('#askQ').placeholder='콩이에게 말하기 (예: 내일 3시 회의 넣어줘)';
      const t=said.trim();said='';if(!t){$('#askQ').value='';return}
-     const go=n=>{if(busy&&n<40){setTimeout(()=>go(n+1),500);return}$('#askQ').value=t;$('#askF').requestSubmit();setTimeout(()=>{if($('#askQ').value.trim()===t)$('#askQ').value=''},300)};go(0)};
+     const go=n=>{if(busy&&n<40){setTimeout(()=>go(n+1),500);return}viaVoice=true;$('#askQ').value=t;$('#askF').requestSubmit();setTimeout(()=>{if($('#askQ').value.trim()===t)$('#askQ').value=''},300)};go(0)};
    try{rec.start()}catch(e){rec=null;$('#micBtn').classList.remove('on')}}}
 $('#fileIn').onchange=()=>{const f=$('#fileIn').files;if(f&&f.length)sendToPc(f);$('#fileIn').value=''};
-function quickConnect(q){if(/경비/.test(q)&&/(보여|알려|합계|얼마|정리|목록)/.test(q)){bubble('user',q);$('#askQ').value='';expSummary();return true}
+function quickConnect(q){if(/(목소리|음성|소리).{0,4}(꺼|끄|켜|켜줘|항상)/.test(q)&&q.length<20){bubble('user',q);$('#askQ').value='';const v=/(꺼|끄)/.test(q)?'off':/항상/.test(q)?'all':'all';ls.set('kong.voice',v);$('#voiceSel').value=v;const msg=v==='off'?'목소리를 껐어요.':'이제 대답을 목소리로도 읽어 드릴게요.';bubble('ko',msg);speak(msg,true);return true}
+  if(/경비/.test(q)&&/(보여|알려|합계|얼마|정리|목록)/.test(q)){bubble('user',q);$('#askQ').value='';expSummary();return true}
   if(/(명함|영수증|사진)/.test(q)&&/(찍|처리|저장|올려)/.test(q)&&q.length<30){bubble('user',q);$('#askQ').value='';$('#camIn').click();return true}
   if(/파일/.test(q)&&/(보내|전송|올려)/.test(q)&&q.length<40){bubble('user',q);$('#askQ').value='';bubble('ko','PC로 보낼 파일을 골라 주세요.');$('#fileIn').click();return true}
   if(quickCall(q))return true;if(!/(연결|연동|이어|등록해)/.test(q)||q.length>60)return false;
@@ -355,7 +369,7 @@ $('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#as
   const r=await gemini(chat.slice(-12));busy=false;kongis().forEach(k=>k.classList.remove('think'));
   if(r.error){kb.textContent=ERR[r.error]||'답을 받지 못했어요.';chat.pop();if(r.error==='no_key')onboard();return}
   const adds=[],links=[];String(r.text).replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})\|([^\]]{1,80})\]\]/g,(m,d,t,ti)=>{adds.push({date:d,time:t,title:ti.trim()})}).replace(/\[\[링크\|([^|\]]{1,20})\|([^\]]{0,80})\]\]/g,(m,s,q2)=>{links.push([s.trim(),q2.trim()])});
-  const shown=clean(r.text);kb.textContent=shown;chat.push({role:'assistant',content:shown});
+  const shown=clean(r.text);kb.textContent=shown;speak(shown);viaVoice=false;chat.push({role:'assistant',content:shown});
   adds.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=`＋ ${x.date.slice(5).replace('-','/')} ${x.time} ${x.title} 일정 추가`;
     b.onclick=()=>{addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:x.title,date:x.date,time:x.time,repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()});b.disabled=true;b.textContent='추가했어요 ✓';react('joy',1200)};kb.append(document.createElement('br'),b)});
   String(r.text).replace(/\[\[전화\|([^|\]]{1,40})\|([^\]]{6,30})\]\]/g,(m,n,num)=>{const d=num.replace(/[^0-9+]/g,'');if(d.length<7||d.length>15)return;const t=document.createElement('a');t.className='pill go';t.href='tel:'+d;t.textContent=`📞 ${n.trim()} 전화 걸기 (${num.trim()})`;kb.append(document.createElement('br'),t)});
