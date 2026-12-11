@@ -57,6 +57,7 @@
     list(); }
   // 말로: "김대리 친구 추가", "김대리에게 10분 늦는다고 보내줘", "친구 초대"
   function quick(q) { if (!A) return false; const s = q.replace(/\s+/g, ' ').trim();
+    if (/친구\s*(목록|리스트|누구|보여|몇)/.test(s) && s.length < 25) { A.user(q); const fs = friends(); A.bubble('ko', fs.length ? `👥 친구 ${fs.length}명\n` + fs.map((f) => `  · ${f.name}${f.email ? ' (' + f.email + ')' : ''}`).join('\n') + '\n\n"이름에게 ○○ 보내줘"라고 말하면 메시지를 보내요.' : '아직 친구가 없어요. "김대리 친구 추가" 또는 "친구 초대"라고 말해 보세요.'); if (A.openFriends) A.openFriends(); return true; }
     if (/친구\s*(초대|부르)/.test(s) && s.length < 25) { A.user(q); shareInvite().then((r) => A.bubble('ko', r === 'copied' ? '초대 문구를 복사했어요 📋 카톡이나 문자에 붙여 넣어 보내세요. 상대가 가입하면 자동으로 친구가 돼요.' : r === 'shared' ? '초대를 보냈어요! 가입하면 자동으로 친구가 돼요.' : '초대 문구를 만들지 못했어요.')); return true; }
     const fa = s.match(/^(.{1,20}?)\s*(?:을|를)?\s*친구\s*(?:로)?\s*(?:추가|등록)/); if (fa && wiredUid) { A.user(q); const name = fa[1]; A.KS.listProfiles().then((ps) => { const k = norm(name); const p = ps.find((x) => x.uid !== wiredUid && (norm(x.name) === k || norm(x.name).includes(k) || (x.email || '').toLowerCase().startsWith(k)));
       if (p) { addFriend(p); send(p.uid, { type: 'friend', email: (A.KS.me() || {}).email || '' }).catch(() => {}); A.bubble('ko', `👤 ${p.name}님을 친구로 추가했어요. "${p.name}에게 ○○ 보내줘"라고 말해 보세요.`); }

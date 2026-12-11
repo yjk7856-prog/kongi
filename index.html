@@ -445,7 +445,7 @@ setupGsi(0);
 if(window.KongFriends){KongFriends.init({KS,code:ls.get('kong.code',''),getUid:()=>uid,bubble:(r,t)=>bubble(r,t),user:q=>bubble('user',q),
   addEvent:ev=>addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:ev.title,date:ev.date,time:ev.time||'09:00',repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()}),
   notify:t=>{try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification('콩이',{body:t,icon:'icon-192.png'})}catch(e){}react('joy',1200);try{speak(t)}catch(e){}},
-  setAsk:t=>{$('#askQ').value=t;$('#askQ').focus()},onChange:()=>{if($('#friendFold').open)KongFriends.box($('#friendBox'))}});
+  openFriends:()=>{$('#friendFold').open=true},setAsk:t=>{$('#askQ').value=t;$('#askQ').focus()},onChange:()=>{if($('#friendFold').open)KongFriends.box($('#friendBox'))}});
   $('#friendFold').addEventListener('toggle',()=>{if($('#friendFold').open)KongFriends.box($('#friendBox'))})}
 setInterval(render,60000);
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!busy){rl=true;location.reload()}});
