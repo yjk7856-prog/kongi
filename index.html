@@ -80,6 +80,9 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
 .vsel{display:flex;align-items:center;gap:8px;font-weight:700;margin:4px 0 8px}.vsel select{font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:var(--paper)}
 .talk{animation:ktalk .32s ease-in-out infinite alternate}@keyframes ktalk{to{transform:translateY(-3px) scale(1.04)}}
 .fbox{display:grid;gap:8px}.fbox p{margin:0}.fbox .acts{display:flex;flex-wrap:wrap;gap:6px}.flist{display:grid;gap:6px}.frow{display:flex;align-items:center;gap:6px}.frow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbox{display:grid;gap:8px;margin:4px 0 10px}.vbox label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}.vbox select{font:inherit;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:var(--paper);max-width:100%}.vbox input[type=range]{flex:1;accent-color:#7CC46E}
+#pasteBtn{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:none;font-size:17px;flex:none}
+#askF #pasteBtn,#askF #camBtn,#askF #fileBtn,#askF #micBtn{width:36px;height:36px;font-size:16px}#askF{gap:5px}
 </style>
 </head>
 <body>
@@ -168,7 +171,7 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
         <g class="k-mark"><path d="M107 20v13"/><circle cx="107" cy="41" r="2.6"/></g>
       </svg></div><h1>무엇을 도와드릴까요?<span class="who" id="who"></span></h1><button class="pill" id="outBtn">로그아웃</button></header>
   <div id="chat" aria-live="polite"></div>
-  <form id="askF" autocomplete="off"><button type="button" id="camBtn" aria-label="사진으로 처리" title="명함·공문·영수증 사진">📷</button><input type="file" id="camIn" accept="image/*" hidden><button type="button" id="fileBtn" aria-label="PC로 파일 보내기" title="PC로 파일 보내기">📎</button><input type="file" id="fileIn" multiple hidden><button type="button" id="micBtn" aria-label="말로 물어보기" title="말로 물어보기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
+  <form id="askF" autocomplete="off"><button type="button" id="pasteBtn" aria-label="캡처 붙여넣기" title="캡처한 사진 붙여넣기">📋</button><button type="button" id="camBtn" aria-label="사진으로 처리" title="명함·공문·영수증 사진">📷</button><input type="file" id="camIn" accept="image/*" hidden><button type="button" id="fileBtn" aria-label="PC로 파일 보내기" title="PC로 파일 보내기">📎</button><input type="file" id="fileIn" multiple hidden><button type="button" id="micBtn" aria-label="말로 물어보기" title="말로 물어보기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
   <details id="inbox" open hidden><summary>📥 받은 파일 <span class="cnt" id="inCnt"></span></summary><ul id="lIn"></ul><p class="meta">PC 콩이에서 보낸 파일이에요. 받으면 목록에서 사라지고, 안 받아도 7일 뒤 정리돼요.</p></details>
   <details id="friendFold"><summary>👥 친구 · 대화</summary><div id="friendBox"></div></details>
   <details id="sched" open><summary>📋 내 일정 <span class="cnt" id="cnt"></span></summary>
@@ -178,7 +181,12 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
       <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="gcBtn">📅 구글 캘린더 연결</button><button type="button" class="pill" id="gcOff" hidden>연결 해제</button></div>
       <p class="meta">네이버·아웃룩·아이폰 캘린더는 PC 콩이의 '캘린더 연결'에 주소를 넣으면 여기에도 보여요.</p></div></details>
   <details><summary>⚙ 설정</summary>
-    <label class="vsel">🔊 콩이 목소리 <select id="voiceSel"><option value="mic">말로 물을 때만</option><option value="all">항상</option><option value="off">끄기</option></select></label>
+    <div class="vbox"><b>🔊 콩이 목소리</b>
+      <label>언제 읽을까요 <select id="voiceSel"><option value="mic">말로 물을 때만</option><option value="all">항상</option><option value="off">끄기</option></select></label>
+      <label>목소리 <select id="voicePick"></select></label>
+      <label>빠르기 <input type="range" id="voiceRate" min="0.7" max="1.5" step="0.05"></label>
+      <label>높낮이 <input type="range" id="voicePitch" min="0.6" max="1.8" step="0.05"></label>
+      <button type="button" class="pill" id="voiceTest">▶ 들어 보기</button></div>
     <p class="meta">대화에는 무료 제미나이 키를 써요. 키는 이 폰에만 저장돼요.</p>
     <div class="row" style="justify-content:flex-start"><button type="button" class="pill" id="keyBtn">제미나이 키 다시 넣기</button><button type="button" class="pill" id="keyDel">키 지우기</button></div>
     <p class="meta">홈 화면에 추가하면 앱처럼 쓸 수 있어요. 아이폰: 사파리 공유 버튼 → '홈 화면에 추가'. 안드로이드: 크롬 메뉴 → '홈 화면에 추가'.</p>
@@ -313,10 +321,15 @@ let viaVoice=false,koVoice=null;const vmode=()=>ls.get('kong.voice','mic');
 function pickVoice(){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];const ko=vs.filter(v=>/^ko/i.test(v.lang));
   koVoice=ko.find(v=>/yuna|유나|sora|female|여/i.test(v.name))||ko.find(v=>/google/i.test(v.name))||ko[0]||null}
 if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function speak(text,force){if(!window.speechSynthesis)return;const m=vmode();if(!force&&(m==='off'||(m==='mic'&&!viaVoice)))return;
+function speak(text,force){const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[],nm=ls.get('kong.vname',''),pv=nm&&vs.find(x=>x.name===nm);if(pv)koVoice=pv;if(!window.speechSynthesis)return;const m=vmode();if(!force&&(m==='off'||(m==='mic'&&!viaVoice)))return;
   const t=String(text).replace(/https?:\/\/\S+/g,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}■●·•※★☆✓]/gu,' ').replace(/\s+/g,' ').trim().slice(0,260);if(!t)return;
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=1.05;u.pitch=1.25;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=+ls.get('kong.vrate',1.05);u.pitch=+ls.get('kong.vpitch',1.25);
     u.onstart=()=>kongis().forEach(k=>k.classList.add('talk'));u.onend=u.onerror=()=>kongis().forEach(k=>k.classList.remove('talk'));speechSynthesis.speak(u)}catch(e){}}
+{const VP=$('#voicePick');const fill=()=>{const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];VP.replaceChildren();const a=document.createElement('option');a.value='';a.textContent='자동 (한국어)';VP.append(a);
+   vs.filter(v=>/^ko/i.test(v.lang)).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name;VP.append(o)});VP.value=ls.get('kong.vname','')};fill();if(window.speechSynthesis)speechSynthesis.addEventListener('voiceschanged',fill);
+ VP.onchange=()=>{ls.set('kong.vname',VP.value);if(!VP.value)pickVoice();speak('이 목소리 어때요?',true)};$('#voiceRate').value=ls.get('kong.vrate',1.05);$('#voicePitch').value=ls.get('kong.vpitch',1.25);
+ $('#voiceRate').onchange=()=>{ls.set('kong.vrate',+$('#voiceRate').value);speak('이 빠르기 어때요?',true)};$('#voicePitch').onchange=()=>{ls.set('kong.vpitch',+$('#voicePitch').value);speak('이 높이 어때요?',true)};
+ $('#voiceTest').onclick=()=>speak('안녕하세요, 콩이예요!',true)}
 $('#voiceSel').value=vmode();$('#voiceSel').onchange=()=>{ls.set('kong.voice',$('#voiceSel').value);if($('#voiceSel').value!=='off')speak('안녕하세요, 콩이예요!',true)};
 let expenses=ls.get('kong.exp',[]);
 function saveExp(list){expenses=list;ls.set('kong.exp',list);if(uid)KS.setMeta(uid,'expenses',{list,at:Date.now()}).catch(()=>{})}
@@ -347,7 +360,14 @@ function expSummary(){const ym=ymd(new Date()).slice(0,7),mine=expenses.filter(e
     bubble('ko','이카운트에 넣는 방법:\n1) 이카운트 → 회계 → 전표입력(또는 지출결의서) 화면\n2) 위쪽 \'웹자료올리기\'(엑셀 붙여넣기) 누르기\n3) 칸 순서를 일자·계정과목·거래처·적요·금액으로 맞추고 붙여넣기 → 저장\n※ 계정과목 이름은 회사 설정과 같아야 해요. 처음 한 번만 확인해 주세요.')},()=>{}));
   mk('💾 엑셀 파일(CSV)로 받기',()=>{const csv='﻿'+[head].concat(rows).map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`경비_${ym}.csv`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)})}
-$('#camBtn').onclick=()=>$('#camIn').click();
+$('#camBtn').onclick=()=>$('#camIn').click();$('#pasteBtn').onclick=()=>pasteFromClipboard();
+/* 📋 캡처한 사진 붙여넣기: 콩이가 바로 보고, PC 콩이에도 실시간으로 보내요 */
+async function pastedImage(file){if(!file)return;photoGo(file);
+  if(uid&&ls.get('kong.pasteToPc',true)&&file.size<=KS.FILE_MAX){try{await KS.sendFile(uid,{name:'캡처_'+new Date().toTimeString().slice(0,8).replace(/:/g,'')+'.'+((file.type.split('/')[1]||'png').replace('jpeg','jpg')),type:file.type||'image/png',bytes:new Uint8Array(await file.arrayBuffer()),to:'pc',from:'폰'});
+    const n=bubble('ko','💻 PC 콩이에도 보냈어요.');n.classList.add('meta')}catch(e){}}}
+document.addEventListener('paste',e=>{const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));if(!it)return;e.preventDefault();pastedImage(it.getAsFile())});
+async function pasteFromClipboard(){try{const items=await navigator.clipboard.read();for(const ci of items){const t=ci.types.find(x=>/^image\//.test(x));if(t){const b=await ci.getType(t);pastedImage(new File([b],'capture.'+t.split('/')[1],{type:t}));return true}}
+  bubble('ko','클립보드에 사진이 없어요. 캡처한 뒤 다시 눌러 주세요.')}catch(e){bubble('ko','붙여넣기 권한이 필요해요. 입력칸을 길게 눌러 \'붙여넣기\'를 눌러도 돼요.')}return false}
 $('#camIn').onchange=()=>{const f=$('#camIn').files&&$('#camIn').files[0];if(f)photoGo(f);$('#camIn').value=''};
 /* 말로 묻기: 폰 자체 음성 인식 */
 {const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,said='';
@@ -445,6 +465,7 @@ else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)));
   KS.watchMeta(uid,'expenses',d=>{if(d&&Array.isArray(d.list)&&d.list.length>=expenses.length){expenses=d.list;ls.set('kong.exp',expenses)}});
   if(unsubF)unsubF();unsubF=KS.watchFiles(uid,'phone',renderInbox);
+  KS.getCompany&&KS.getCompany().then(c=>{if(c&&c.gemini&&(!ls.get('kong.gkey','')||ls.get('kong.sharedKey','')&&ls.get('kong.sharedKey','')!==c.gemini.slice(-6))){ls.set('kong.gkey',c.gemini);ls.set('kong.sharedKey',c.gemini.slice(-6));bubble('ko','🏢 회사 공용 AI 키로 연결했어요. 바로 대화할 수 있어요!')}}).catch(()=>{});
   {const un=KS.watchMeta(uid,'keys',d=>{try{un&&un()}catch(e){}const loc=ls.get('kong.gkey','');
     if(!loc&&d&&d.gemini){ls.set('kong.gkey',d.gemini);bubble('ko','저장해 둔 제미나이 키를 되살렸어요 🔑 바로 대화할 수 있어요.')}
     else if(loc&&(!d||d.gemini!==loc))KS.setMeta(uid,'keys',{gemini:loc,openai:(d&&d.openai)||'',at:Date.now()}).catch(()=>{})})}
