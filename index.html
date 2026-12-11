@@ -261,7 +261,7 @@ function gUi(){const on=!!gTok(),was=ls.get('kong.gdirect',false);$('#gcOff').hi
 $('#gcBtn').onclick=async()=>{if(gTok()){gLoad();return}try{await gAsk(ls.get('kong.gdirect',false));await gLoad();react('joy',900)}catch(e){$('#gcMsg').textContent=e.message}};
 $('#gcOff').onclick=()=>{const t=gTok();if(t&&window.google)try{google.accounts.oauth2.revoke(t,()=>{})}catch(e){}ls.set('kong.gtok',null);ls.set('kong.gdirect',false);gExt=[];render();gUi();$('#gcMsg').textContent='구글 캘린더 연결을 해제했어요.'};
 function toGEv(it){const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Seoul';const[h,m]=(it.time||'09:00').split(':').map(Number);const st=pYmd(it.date);st.setHours(h,m,0,0);const en=new Date(+st+3600000);
-  const f=d=>`${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;return{summary:it.title,start:{dateTime:f(st),timeZone:tz},end:{dateTime:f(en),timeZone:tz},reminders:{useDefault:false,overrides:[{method:'popup',minutes:+it.lead||10}]}}}
+  const f=d=>`${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;return{summary:it.title,start:{dateTime:f(st),timeZone:tz},end:{dateTime:f(en),timeZone:tz},reminders:{useDefault:false,overrides:[{method:'popup',minutes:+it.lead||10}]},...(({daily:'RRULE:FREQ=DAILY',weekdays:'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',weekly:'RRULE:FREQ=WEEKLY'})[it.repeat]?{recurrence:[({daily:'RRULE:FREQ=DAILY',weekdays:'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',weekly:'RRULE:FREQ=WEEKLY'})[it.repeat]]}:{})}}
 function addItem(it){if(gTok())gApi('calendars/primary/events',{method:'POST',body:JSON.stringify(toGEv(it))}).then(j=>{if(j&&j.id){save({...it,gid:j.id});gLoad()}}).catch(()=>{});save(it)}
 function alertMsg(t){bubble('ko',t)}
 
@@ -269,7 +269,7 @@ function alertMsg(t){bubble('ko',t)}
 function bubble(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'me':'ko');d.textContent=text;$('#chat').append(d);$('#chat').scrollTop=$('#chat').scrollHeight;return d}
 const clean=t=>String(t).replace(/\[\[(일정|링크|전화|연락처|경비|할일|연결|재고|초대|보내기)\|[^\]]*\]\]/g,'').replace(/\*\*/g,'').trim();
 const sysPrompt=()=>{const n=new Date(),up=[];for(let k=0;k<7;k++){const d=new Date(n);d.setDate(d.getDate()+k);items.filter(i=>occurs(i,d)).forEach(i=>up.push(`${ymd(d)} ${i.time||'종일'} ${i.title}`))}
-  return `너는 회사 직원의 휴대폰에 사는 귀여운 비서 캐릭터 '콩이'야. 한국어 존댓말로 친근하게, 핵심부터 3~5문장 이내로 답해. 마크다운 기호는 쓰지 마. 모르는 건 모른다고 말해.\n지금은 ${ymd(n)} ${WD[n.getDay()]}요일 ${pad(n.getHours())}:${pad(n.getMinutes())}이야.\n사용자의 앞으로 7일 일정:\n${up.slice(0,40).join('\n')||'(없음)'}\n사용자가 일정을 넣어 달라고 하면, 답 맨 끝에 일정마다 한 줄씩 정확히 [[일정|YYYY-MM-DD|HH:MM|제목]] 형식으로 적어. 날짜와 시간은 지금 시각을 기준으로 계산해.\n장소를 찾거나 예약하려 하면 답 끝에 [[링크|네이버지도|검색어]]처럼 적어(사이트: 네이버지도, 카카오맵, 구글지도, 네이버검색).${'\n전화를 걸어야 하면 통화 대본을 2~4줄로 쓰고, 사용자가 알려 줬거나 아래 연락처에 있는 번호만 [[전화|이름|번호]]로 적어. 절대 추측하지 마.'+(Object.keys(contacts).length?'\n저장된 연락처:\n'+Object.entries(contacts).slice(0,40).map(([k,v])=>'- '+k+': '+v).join('\n'):'')}${window.KongFriends?KongFriends.prompt():''}${window.KongCards?KongCards.ctx():''}`};
+  return `너는 회사 직원의 휴대폰에 사는 귀여운 비서 캐릭터 '콩이'야. 한국어 존댓말로 친근하게, 핵심부터 3~5문장 이내로 답해. 마크다운 기호는 쓰지 마. 모르는 건 모른다고 말해.\n지금은 ${ymd(n)} ${WD[n.getDay()]}요일 ${pad(n.getHours())}:${pad(n.getMinutes())}이야.\n사용자의 앞으로 7일 일정:\n${up.slice(0,40).join('\n')||'(없음)'}\n사용자가 일정을 넣어(등록·기록·저장) 달라고 하면, 답 맨 끝에 일정마다 한 줄씩 정확히 [[일정|YYYY-MM-DD|HH:MM|제목|반복]] 형식으로 적어. 반복은 매일, 평일, 매주 중 하나이고 반복이 아니면 비워 둬. 적으면 콩이가 바로 등록하니 '등록했어요'라고 말해. 날짜와 시간은 지금 시각을 기준으로 계산해.\n장소를 찾거나 예약하려 하면 답 끝에 [[링크|네이버지도|검색어]]처럼 적어(사이트: 네이버지도, 카카오맵, 구글지도, 네이버검색).${'\n전화를 걸어야 하면 통화 대본을 2~4줄로 쓰고, 사용자가 알려 줬거나 아래 연락처에 있는 번호만 [[전화|이름|번호]]로 적어. 절대 추측하지 마.'+(Object.keys(contacts).length?'\n저장된 연락처:\n'+Object.entries(contacts).slice(0,40).map(([k,v])=>'- '+k+': '+v).join('\n'):'')}${window.KongFriends?KongFriends.prompt():''}${window.KongCards?KongCards.ctx():''}`};
 async function gemini(hist){const key=ls.get('kong.gkey','');if(!key)return{error:'no_key'};
   const body={systemInstruction:{parts:[{text:sysPrompt()}]},contents:hist.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{temperature:1,maxOutputTokens:800}};
   let last='server';
@@ -350,7 +350,7 @@ async function photoGo(file){let du;try{du=await shrink(file)}catch(e){bubble('k
   kb.textContent=clean(r.text);speak(kb.textContent);const br=()=>kb.append(document.createElement('br'));const mk=(t,fn)=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=t;b.onclick=()=>{fn();b.disabled=true;b.textContent='저장했어요 ✓';react('joy',1000)};br();kb.append(b)};
   if(/\[\[연락처\|/.test(r.text)&&window.KongCards){const cb=document.createElement('button');cb.type='button';cb.className='pill main';cb.textContent='📇 명함첩에 저장하는 중…';cb.disabled=true;kb.append(document.createElement('br'),cb);KongCards.scanImage(du).then(()=>{cb.textContent='📇 명함첩에 저장했어요 ✓'})}
   if(!window.KongCards)r.text.replace(/\[\[연락처\|([^|\]]{1,40})\|([^\]]{6,25})\]\]/g,(m,nm,ph)=>mk(`📇 ${nm.trim()} ${ph.trim()} 연락처 저장`,()=>setContacts(Object.assign({},contacts,{[nm.trim()]:ph.trim()}))));
-  r.text.replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})?\|([^\]]{1,80})\]\]/g,(m,d,t,ti)=>mk(`＋ ${d.slice(5).replace('-','/')} ${t||''} ${ti.trim()} 일정 추가`,()=>addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:ti.trim(),date:d,time:t||'09:00',repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()})));
+  {const pa=[];r.text.replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})?\|([^\]]{1,90})\]\]/g,(m,d,t,ti)=>{pa.push({d,t:t||'',ti})});autoAdds(pa,kb)}
   r.text.replace(/\[\[경비\|(\d{4}-\d{2}-\d{2})\|([^|\]]{1,40})\|([\d,.\s]{1,15})\|?([^\]]{0,12})\]\]/g,(m,d,shop,amt,acc)=>{const a=Math.round(Number(String(amt).replace(/[^\d.]/g,'')));acc=(acc||'').trim()||'기타';mk(`🧾 ${d.slice(5).replace('-','/')} ${shop.trim()} ${won(a)} · ${acc} 경비에 추가`,()=>{saveExp(expenses.concat([{d,shop:shop.trim(),amt:a,acc,at:Date.now()}]));expSummary()})})}
 function expRows(list){return list.map(e=>[String(e.d).replace(/-/g,''),e.acc||'기타',e.shop,(e.acc||'경비')+' - '+e.shop,e.amt])}
 function expSummary(){const ym=ymd(new Date()).slice(0,7),mine=expenses.filter(e=>String(e.d).startsWith(ym)),tot=mine.reduce((t,e)=>t+(+e.amt||0),0);
@@ -377,6 +377,16 @@ if(window.KongCards){KongCards.init({KS,getUid:()=>uid,vision:geminiVision,
   pickImage:cb=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{if(i.files&&i.files[0])cb(i.files[0])};i.click()},
   openBox:()=>{$('#cardFold').open=true;KongCards.box($('#cardBox'));$('#cardFold').scrollIntoView({behavior:'smooth'})},onCount:n=>{$('#cardFold summary').textContent='📇 연락처 · 명함'+(n?` (${n})`:'')}});
   $('#cardFold').addEventListener('toggle',()=>{if($('#cardFold').open)KongCards.box($('#cardBox'))})}
+/* 일정은 묻지 않고 바로 등록 (반복 포함, 되돌리기) */
+const RP2={'매일':'daily','평일':'weekdays','매주':'weekly'},RPK2={daily:'매일',weekdays:'평일',weekly:'매주'};
+function autoAdds(list,kb){list.slice(0,8).forEach(x=>{const parts=String(x.ti).split('|'),title=parts[0].trim().slice(0,80),rp=RP2[(parts[1]||'').trim()]||'none';if(!title)return;
+  const dup=items.find(i=>i.title===title&&i.date===x.d&&(i.time||'')===(x.t||'09:00'));
+  const it={id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date:x.d,time:x.t||'09:00',repeat:rp,lead:10,important:false,doneOn:null,created:Date.now()};
+  if(!dup)addItem(it);const wd='일월화수목금토'[pYmd(x.d).getDay()];const row=document.createElement('div');row.className='meta';
+  row.textContent=`✓ ${x.d.slice(5).replace('-','/')}(${wd}) ${it.time} ${title}${rp!=='none'?' · '+RPK2[rp]:''} — ${dup?'이미 있어요':'등록했어요'}${!dup&&gTok()?' (구글 캘린더 포함)':''} `;
+  if(!dup){const u=document.createElement('button');u.type='button';u.className='pill';u.textContent='되돌리기';u.onclick=()=>{const cur=items.find(i=>i.id===it.id||(i.title===title&&i.date===x.d&&i.time===it.time));
+    if(cur&&cur.gid&&gTok())gApi('calendars/primary/events/'+cur.gid,{method:'DELETE'}).catch(()=>{});if(uid)KS.delItem(uid,cur?cur.id:it.id).catch(()=>{});row.textContent=`↩ ${title} 등록을 취소했어요`};row.append(u)}
+  kb.append(row)});if(list.length)react('joy',1000)}
 $('#camBtn').onclick=()=>$('#camIn').click();$('#pasteBtn').onclick=()=>pasteFromClipboard();
 /* 📋 캡처한 사진 붙여넣기: 콩이가 바로 보고, PC 콩이에도 실시간으로 보내요 */
 async function pastedImage(file){if(!file)return;photoGo(file);
@@ -431,10 +441,9 @@ $('#askF').addEventListener('submit',async e=>{e.preventDefault();const q=$('#as
   busy=true;$('#askQ').value='';chat.push({role:'user',content:q});bubble('user',q);const kb=bubble('ko','생각하는 중…');kongis().forEach(k=>k.classList.add('think'));
   const r=await gemini(chat.slice(-12));busy=false;kongis().forEach(k=>k.classList.remove('think'));
   if(r.error){kb.textContent=ERR[r.error]||'답을 받지 못했어요.';chat.pop();if(r.error==='no_key')onboard();return}
-  const adds=[],links=[];String(r.text).replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})\|([^\]]{1,80})\]\]/g,(m,d,t,ti)=>{adds.push({date:d,time:t,title:ti.trim()})}).replace(/\[\[링크\|([^|\]]{1,20})\|([^\]]{0,80})\]\]/g,(m,s,q2)=>{links.push([s.trim(),q2.trim()])});
+  const adds=[],links=[];String(r.text).replace(/\[\[일정\|(\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2})?\|([^\]]{1,90})\]\]/g,(m,d,t,ti)=>{adds.push({date:d,time:t||'',title:ti.trim()})}).replace(/\[\[링크\|([^|\]]{1,20})\|([^\]]{0,80})\]\]/g,(m,s,q2)=>{links.push([s.trim(),q2.trim()])});
   const shown=clean(r.text);kb.textContent=shown;speak(shown);viaVoice=false;chat.push({role:'assistant',content:shown});
-  adds.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='pill main';b.textContent=`＋ ${x.date.slice(5).replace('-','/')} ${x.time} ${x.title} 일정 추가`;
-    b.onclick=()=>{addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:x.title,date:x.date,time:x.time,repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()});b.disabled=true;b.textContent='추가했어요 ✓';react('joy',1200)};kb.append(document.createElement('br'),b)});
+  autoAdds(adds.map(x=>({d:x.date,t:x.time,ti:x.title})),kb);
   String(r.text).replace(/\[\[전화\|([^|\]]{1,40})\|([^\]]{6,30})\]\]/g,(m,n,num)=>{const d=num.replace(/[^0-9+]/g,'');if(d.length<7||d.length>15)return;const t=document.createElement('a');t.className='pill go';t.href='tel:'+d;t.textContent=`📞 ${n.trim()} 전화 걸기 (${num.trim()})`;kb.append(document.createElement('br'),t)});
   try{window.KongFriends&&KongFriends.tags(r.text,kb)}catch(e){}
   links.slice(0,4).forEach(([s,q2])=>{const f=SITES[s.replace(/\s/g,'')]||SITES['네이버검색'];const a=document.createElement('a');a.className='pill go';a.href=f(q2);a.target='_blank';a.rel='noopener';a.textContent='🔗 '+(SITES[s.replace(/\s/g,'')]?s:'네이버검색')+' · '+q2;kb.append(document.createElement('br'),a)});
