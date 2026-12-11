@@ -361,7 +361,21 @@ $('#camIn').onchange=()=>{const f=$('#camIn').files&&$('#camIn').files[0];if(f)p
      const go=n=>{if(busy&&n<40){setTimeout(()=>go(n+1),500);return}viaVoice=true;$('#askQ').value=t;$('#askF').requestSubmit();setTimeout(()=>{if($('#askQ').value.trim()===t)$('#askQ').value=''},300)};go(0)};
    try{rec.start()}catch(e){rec=null;$('#micBtn').classList.remove('on')}}}
 $('#fileIn').onchange=()=>{const f=$('#fileIn').files;if(f&&f.length)sendToPc(f);$('#fileIn').value=''};
-function quickConnect(q){if(window.KongFriends&&KongFriends.quick(q)){$('#askQ').value='';return true}
+/* 날씨 (무료 Open-Meteo, 키 필요 없음) */
+const WMO=c=>c===0?'☀️ 맑음':c<=2?'🌤 구름 조금':c===3?'☁️ 흐림':c<=48?'🌫 안개':c<=57?'🌦 이슬비':c<=67?'🌧 비':c<=77?'🌨 눈':c<=82?'🌧 소나기':c<=86?'🌨 눈 소나기':'⛈ 뇌우';
+async function weatherAnswer(q){bubble('user',q);const kb=bubble('ko','날씨를 알아보는 중…');let loc=ls.get('kong.wloc',{name:'서울',lat:37.5665,lon:126.978});
+  const m=q.replace(/(오늘|내일|모레|이번\s*주|주말|지금|현재)/g,' ').match(/([가-힣]{2,10})\s*(?:의\s*)?(?:날씨|기온|비|눈)/);const city=m&&!/^(오늘|내일|모레|지금|요즘|이번|주말|우리|여기)/.test(m[1])?m[1]:'';
+  try{if(city){const g=((await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name='+encodeURIComponent(city))).json()).results||[])[0];if(g)loc={name:g.name,lat:g.latitude,lon:g.longitude}}
+    const j=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`)).json();
+    const d=j.daily,c=j.current,day=i=>`${WMO(d.weather_code[i])} ${Math.round(d.temperature_2m_min[i])}° / ${Math.round(d.temperature_2m_max[i])}° · 비 ${d.precipitation_probability_max[i]??0}%`;
+    const L=[`🌡 ${loc.name} 지금 ${Math.round(c.temperature_2m)}° (체감 ${Math.round(c.apparent_temperature)}°) ${WMO(c.weather_code)}`];
+    if(/이번\s*주|주말|일주일|주간/.test(q)){for(let i=0;i<7;i++){const dt=new Date(d.time[i]+'T00:00');L.push(`  ${dt.getMonth()+1}/${dt.getDate()}(${'일월화수목금토'[dt.getDay()]}) ${day(i)}`)}}else{L.push('오늘: '+day(0),'내일: '+day(1));if(/모레/.test(q))L.push('모레: '+day(2))}
+    const i=/내일/.test(q)?1:/모레/.test(q)?2:0;if((d.precipitation_probability_max[i]||0)>=50)L.push('☂ 우산 챙기세요!');
+    const wc=q.match(/날씨\s*(?:지역|도시)\s*(?:을|를)?\s*([가-힣]{2,10})/);kb.textContent=L.join('\n');try{speak(L[0].replace('🌡 ',''))}catch(e){}react('joy',900)}catch(e){kb.textContent='날씨를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.'}}
+function quickConnect(q){const wset=q.match(/날씨\s*(?:지역|도시|위치)\s*(?:을|를|은|는)?\s*([가-힣]{2,10}?)\s*(?:으로|로)?\s*(?:바꿔|변경|설정|해)?\s*(?:줘)?$/);
+  if(wset){bubble('user',q);$('#askQ').value='';fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ko&name='+encodeURIComponent(wset[1])).then(r=>r.json()).then(j=>{const g=(j.results||[])[0];if(g){ls.set('kong.wloc',{name:g.name,lat:g.latitude,lon:g.longitude});bubble('ko',`날씨 지역을 '${g.name}'(으)로 바꿨어요.`)}else bubble('ko','그 지역을 찾지 못했어요.')}).catch(()=>bubble('ko','지역을 찾지 못했어요.'));return true}
+  if(/(날씨|기온|몇\s*도|우산|비\s*(와|오|올)|눈\s*(와|오|올)|추워|더워)/.test(q)&&q.length<40&&!/(에게|한테|께).*(보내|전해|전달)/.test(q)){$('#askQ').value='';weatherAnswer(q);return true}
+  if(window.KongFriends&&KongFriends.quick(q)){$('#askQ').value='';return true}
   if(/(목소리|음성|소리).{0,4}(꺼|끄|켜|켜줘|항상)/.test(q)&&q.length<20){bubble('user',q);$('#askQ').value='';const v=/(꺼|끄)/.test(q)?'off':/항상/.test(q)?'all':'all';ls.set('kong.voice',v);$('#voiceSel').value=v;const msg=v==='off'?'목소리를 껐어요.':'이제 대답을 목소리로도 읽어 드릴게요.';bubble('ko',msg);speak(msg,true);return true}
   if(/경비|영수증/.test(q)&&/(보여|알려|합계|얼마|정리|목록|이카운트|erp|이알피|이랄피|올려|넣어|적용)/i.test(q)){bubble('user',q);$('#askQ').value='';expSummary();return true}
   if(/(명함|영수증|사진)/.test(q)&&/(찍|처리|저장|올려)/.test(q)&&q.length<30){bubble('user',q);$('#askQ').value='';$('#camIn').click();return true}
@@ -431,6 +445,9 @@ else KS.onUser(async u=>{$('#loading').hidden=true;if(unsub){unsub();unsub=null}
   unsub=KS.watchItems(uid,(list)=>{items=list;render()},err=>alertMsg(KS.errText(err)));
   KS.watchMeta(uid,'expenses',d=>{if(d&&Array.isArray(d.list)&&d.list.length>=expenses.length){expenses=d.list;ls.set('kong.exp',expenses)}});
   if(unsubF)unsubF();unsubF=KS.watchFiles(uid,'phone',renderInbox);
+  {const un=KS.watchMeta(uid,'keys',d=>{try{un&&un()}catch(e){}const loc=ls.get('kong.gkey','');
+    if(!loc&&d&&d.gemini){ls.set('kong.gkey',d.gemini);bubble('ko','저장해 둔 제미나이 키를 되살렸어요 🔑 바로 대화할 수 있어요.')}
+    else if(loc&&(!d||d.gemini!==loc))KS.setMeta(uid,'keys',{gemini:loc,openai:(d&&d.openai)||'',at:Date.now()}).catch(()=>{})})}
   if(unsubC)unsubC();unsubC=KS.watchMeta(uid,'contacts',d=>{if(d&&d.list){contacts=Object.assign({},contacts,d.list);ls.set('kong.contacts',contacts)}});
   if(unsubExt)unsubExt();unsubExt=KS.watchExt(uid,d=>{pcExt=(d&&Array.isArray(d.items)?d.items:[]).map(x=>({...x,src:'cal'}));render()});gLoad()});
 /* 구글 로그인: 구글 공식 버튼으로 바로 받기 (아이폰 사파리에서 리디렉트가 막히는 문제 해결) */
@@ -442,6 +459,7 @@ function setupGsi(tries){const g=window.google&&google.accounts&&google.accounts
     google.accounts.id.renderButton($('#gsiBtn'),{theme:'outline',size:'large',shape:'pill',text:'continue_with',locale:'ko',width:Math.min(320,Math.max(200,$('#loginF').clientWidth||300))});
     $('#gBtn').hidden=true}catch(e){$('#gBtn').hidden=false}}
 setupGsi(0);
+setInterval(()=>{const k=ls.get('kong.gkey','');if(!uid||!k)return;const sig=k.slice(-6);if(sig===ls.get('kong.keySig',''))return;ls.set('kong.keySig',sig);KS.setMeta(uid,'keys',{gemini:k,openai:'',at:Date.now()}).catch(()=>{})},30000);
 if(window.KongFriends){KongFriends.init({KS,code:ls.get('kong.code',''),getUid:()=>uid,bubble:(r,t)=>bubble(r,t),user:q=>bubble('user',q),
   addEvent:ev=>addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:ev.title,date:ev.date,time:ev.time||'09:00',repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()}),
   notify:t=>{try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification('콩이',{body:t,icon:'icon-192.png'})}catch(e){}react('joy',1200);try{speak(t)}catch(e){}},
