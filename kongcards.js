@@ -35,10 +35,15 @@
     let r; try { r = await A.vision(big.split(',')[1], PROMPT); } catch (e) { r = { error: 'server' }; }
     if (!r || !r.text) { kb.textContent = r && r.error === 'no_key' ? '명함을 읽으려면 먼저 제미나이 키를 연결해 주세요.' : '명함을 읽지 못했어요. 밝은 곳에서 다시 찍어 주세요.'; return; }
     const found = parseJSON(r.text); if (!found.length) { kb.textContent = '사진에서 명함을 찾지 못했어요. 명함이 화면에 꽉 차게 다시 찍어 주세요.'; return; }
-    kb.textContent = `📇 명함 ${found.length}장을 읽었어요. 확인하고 저장해 주세요.`;
-    found.slice(0, 10).forEach((f, i) => { const card = Object.assign({ id: 'c' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), at: Date.now(), met: today(), place: '', memo: '', tags: [], img: found.length === 1 ? small : '' }, f);
-      const b = B(`✏ ${card.name || '(이름 없음)'}${card.company ? ' · ' + card.company : ''} 확인하고 저장`, true); b.onclick = () => openEdit(card, true, b); kb.append(document.createElement('br'), b); });
-    if (found.length === 1) openEdit(Object.assign({ id: 'c' + Date.now().toString(36), at: Date.now(), met: today(), place: '', memo: '', tags: [], img: small }, found[0]), true, kb.querySelector('button')); }
+    // 찍으면 바로 저장: 같은 분(휴대폰·이메일·이름+회사)이면 새 정보로 업데이트하고 바뀐 점은 기록
+    const saved = found.slice(0, 10).map((f, i) => { const card = Object.assign({ id: 'c' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), at: Date.now(), met: today(), place: '', memo: '', tags: [], img: found.length === 1 ? small : '' }, f);
+      Object.keys(card).forEach((k) => { if (typeof card[k] === 'string') card[k] = card[k].trim(); });
+      const d = dupOf(card); if (!d) { persist(card); return { c: card, upd: false, ch: [] }; }
+      const c = Object.assign({}, d), old = {}, ch = []; FIELDS.forEach(([k, l]) => { if (card[k] && card[k] !== d[k]) { if (d[k]) { old[k] = d[k]; ch.push(`${l} ${d[k]} → ${card[k]}`); } c[k] = card[k]; } });
+      if (card.img) c.img = card.img; if (ch.length) c.history = (d.history || []).slice(-9).concat([Object.assign({ at: Date.now() }, old)]); persist(c); return { c, upd: true, ch }; });
+    kb.textContent = `📇 명함 ${saved.length}장을 바로 저장했어요.` + saved.map((x) => `\n· ${x.c.name || '(이름 없음)'}${x.c.title ? ' ' + x.c.title : ''}${x.c.company ? ' · ' + x.c.company : ''}${x.upd ? (x.ch.length ? ` (기존 명함 업데이트: ${x.ch.join(', ')})` : ' (이미 있는 명함이에요)') : ''}`).join('');
+    saved.forEach((x) => { const b = B(`✏ ${x.c.name || '명함'} 고치기·메모`); b.onclick = () => openEdit(Object.assign({}, cards.find((y) => y.id === x.c.id) || x.c), false); kb.append(document.createElement('br'), b); });
+    A.toast && A.toast(`📇 명함 ${saved.length}장 저장 완료`); A.react && A.react(); }
   function dupOf(c) { const m = digits(c.mobile), e = String(c.email || '').toLowerCase(); return cards.find((x) => x.id !== c.id && ((m && digits(x.mobile) === m) || (e && String(x.email || '').toLowerCase() === e) || (c.name && x.name === c.name && x.company && x.company === c.company))); }
   // 편집(확인) 화면
   function overlay(title) { css(); close(); const w = E('div'); w.id = 'kcard'; const h = E('header'); const x = E('button', 'kx', '←'); x.type = 'button'; x.onclick = close; const t = E('b', '', title); h.append(x, t); const body = E('div', 'kb'); w.append(h, body); document.body.append(w); return { w, h, body }; }
