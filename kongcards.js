@@ -8,7 +8,7 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const FIELDS = [['name', '이름'], ['company', '회사'], ['dept', '부서'], ['title', '직함'], ['mobile', '휴대폰'], ['tel', '전화'], ['fax', '팩스'], ['email', '이메일'], ['addr', '주소'], ['web', '홈페이지']];
   function css() { if (document.getElementById('kcardCss')) return; const s = document.createElement('style'); s.id = 'kcardCss';
-    s.textContent = '.kcbox{display:grid;gap:8px}.kcbox .acts{display:flex;flex-wrap:wrap;gap:6px}.kcsearch{width:100%;font:inherit;padding:8px 12px;border-radius:999px;border:2px solid var(--line,#eadbd0);box-sizing:border-box}.kclist{display:grid;gap:6px}.kcrow{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;border:1px solid var(--line,#eadbd0);background:#fff;cursor:pointer}.kcrow img,.kcrow .ph{width:64px;height:38px;object-fit:cover;border-radius:6px;background:#f3ece6;flex:none;display:grid;place-items:center;font-size:18px}.kcrow div{flex:1;min-width:0}.kcrow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kcrow small{color:#8a7a70;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kctag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#E3F2D9;color:#3B6E22;margin:2px 3px 0 0}' +
+    s.textContent = '.kcbox{display:grid;gap:8px}.kcbox .acts{display:flex;flex-wrap:wrap;gap:6px}.kcsearch{width:100%;font:inherit;padding:8px 12px;border-radius:999px;border:2px solid var(--line,#eadbd0);box-sizing:border-box}.kclist{display:grid;gap:6px}.kcrow{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;border:1px solid var(--line,#eadbd0);background:#fff;cursor:pointer}.kcrow img,.kcrow .ph{width:64px;height:38px;object-fit:cover;border-radius:6px;background:#f3ece6;flex:none;display:grid;place-items:center;font-size:18px}.kcrow div{flex:1;min-width:0}.kcrow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kcrow small{color:#8a7a70;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kcini{font-weight:800;color:#3B6E22;padding:4px 2px 0}.kcrow .pill{flex:none}.kctag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#E3F2D9;color:#3B6E22;margin:2px 3px 0 0}' +
       '#kcard{position:fixed;inset:0;z-index:9998;background:var(--paper,#FFF8F1);display:flex;flex-direction:column;-webkit-app-region:no-drag;app-region:no-drag}#kcard header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:2px solid var(--line,#eadbd0);background:#fff}#kcard header b{flex:1;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kcard .kx{border:0;background:none;font-size:20px;cursor:pointer;padding:4px 8px}#kcard .kb{flex:1;overflow:auto;padding:12px;display:grid;gap:10px;align-content:start}#kcard .kimg{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--line,#eadbd0)}#kcard .kf{display:grid;grid-template-columns:72px 1fr;gap:6px 8px;align-items:center}#kcard .kf label{font-size:13px;color:#8a7a70;font-weight:700}#kcard .kf input,#kcard textarea{font:inherit;font-size:15px;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#eadbd0);background:#fff;width:100%;box-sizing:border-box}#kcard .kv{font-size:15px;word-break:break-all}#kcard .kact{display:flex;flex-wrap:wrap;gap:6px}#kcard .kdiff{background:#FFF3CD;border-radius:10px;padding:8px;font-size:14px;white-space:pre-line}#kcard .kai{background:#fff;border:1px dashed #cfe6c0;border-radius:10px;padding:10px;white-space:pre-wrap;font-size:14px}';
     document.head.append(s); }
   // 저장소: 로그인했으면 계정(폰·PC 같이), 아니면 이 기기
@@ -84,10 +84,28 @@
       try { const t = await A.ask(q); box.textContent = '🤝 ' + (t || '자료를 만들지 못했어요.'); } catch (e) { box.textContent = '자료를 만들지 못했어요. 제미나이 키를 확인해 주세요.'; } prep.disabled = false; };
     ed.onclick = () => openEdit(Object.assign({}, c), false); del.onclick = () => { if (confirm(`${c.name} 명함을 지울까요?`)) { remove(c.id); close(); } }; }
   // 명함첩 상자
-  let boxEl = null, q = '', sort = 'recent';
+  let boxEl = null, q = '', sort = 'recent', mode = 'cards';
   function refresh() { if (boxEl && boxEl.isConnected) render(); if (A && A.onCount) A.onCount(cards.length); }
   function match(c, k) { if (!k) return true; const s = [c.name, c.en_name, c.company, c.dept, c.title, c.mobile, c.tel, c.email, c.memo, c.place, (c.tags || []).join(' ')].join(' ').toLowerCase(); return k.toLowerCase().split(/\s+/).every((w) => s.includes(w) || digits(s).includes(digits(w)) && digits(w).length >= 3); }
+  function allContacts() { const out = [], seen = new Set(); cards.forEach((c) => { const n = c.mobile || c.tel; if (!n && !c.email) return; out.push({ name: c.name || '(이름 없음)', sub: [c.company, c.title].filter(Boolean).join(' · '), num: n || '', email: c.email || '', card: c.id }); if (n) seen.add(digits(n)); });
+    const ct = (A.getContacts && A.getContacts()) || {}; Object.entries(ct).forEach(([k, v]) => { if (!v || seen.has(digits(v))) return; seen.add(digits(v)); const m = String(k).match(/^(.*?)\((.*)\)$/); out.push({ name: m ? m[1] : k, sub: m ? m[2] : '', num: v, key: k }); });
+    return out.sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko')); }
+  function renderContacts(w) { const all = allContacts(); const s = E('input', 'kcsearch'); s.placeholder = `🔍 이름·회사·번호로 찾기 (연락처 ${all.length}명)`; s.value = q;
+    const r = E('div', 'acts'); const ex = B('⬇ 연락처 파일로 받기 (폰에 한 번에 넣기)'); r.append(ex);
+    ex.onclick = () => { if (!all.length) return; A.saveFile(`연락처_${today()}.vcf`, vcf(all.map((x) => x.card ? cards.find((c) => c.id === x.card) : { name: x.name, company: x.sub, mobile: x.num })), 'text/vcard'); };
+    const list = E('div', 'kclist'); const draw = () => { list.replaceChildren(); const arr = all.filter((x) => !q || match({ name: x.name, company: x.sub, mobile: x.num, email: x.email }, q));
+      if (!arr.length) list.append(E('p', 'meta', all.length ? '찾는 연락처가 없어요.' : '아직 연락처가 없어요. 명함을 스캔하거나 "홍길동 010-1234-5678 저장해줘"라고 말해 보세요.'));
+      let ini = ''; arr.slice(0, 300).forEach((x) => { const ch = initial(x.name); if (ch !== ini) { ini = ch; list.append(E('small', 'kcini', ch)); }
+        const row = E('div', 'kcrow'); row.append(E('span', 'ph', x.card ? '📇' : '👤')); const d = E('div'); d.append(E('b', '', x.name), E('small', '', [x.sub, x.num || x.email].filter(Boolean).join(' · '))); row.append(d);
+        if (x.num) { const c = B('📞'); c.title = '전화'; c.onclick = (e) => { e.stopPropagation(); A.call(x.name, x.num); }; row.append(c); }
+        row.onclick = () => { if (x.card) openCard(x.card); else openEdit({ id: 'c' + Date.now().toString(36), at: Date.now(), met: '', tags: [], name: x.name, company: x.sub, mobile: x.num }, true); };
+        list.append(row); }); };
+    s.oninput = () => { q = s.value.trim(); draw(); }; draw(); w.append(s, r, list); }
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function initial(n) { const c = String(n || ' ').charCodeAt(0); if (c >= 0xac00 && c <= 0xd7a3) { const k = CHO[Math.floor((c - 0xac00) / 588)]; return { 'ㄲ': 'ㄱ', 'ㄸ': 'ㄷ', 'ㅃ': 'ㅂ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅈ' }[k] || k; } const ch = String(n || '#')[0].toUpperCase(); return /[A-Z]/.test(ch) ? ch : '#'; }
   function render() { css(); boxEl.replaceChildren(); const w = E('div', 'kcbox');
+    const tabs = E('div', 'acts'); [['cards', `📇 명함 ${cards.length}`], ['contacts', `📒 전체 연락처 ${allContacts().length}`]].forEach(([k, l]) => { const b = B(l, mode === k); b.onclick = () => { mode = k; q = ''; render(); }; tabs.append(b); }); w.append(tabs);
+    if (mode === 'contacts') { renderContacts(w); boxEl.append(w); return; }
     const r = E('div', 'acts'); const sc = B('📷 명함 스캔', true); const pa = B('📋 사진 붙여넣기'); const ad = B('✍ 직접 입력'); const ex = B('⬇ 내보내기'); r.append(sc, pa, ad, ex);
     sc.onclick = () => A.pickImage((f) => scanImage(f)); pa.onclick = async () => { try { const it = await navigator.clipboard.read(); for (const ci of it) { const t = ci.types.find((x) => /^image\//.test(x)); if (t) { scanImage(await ci.getType(t)); return; } } A.toast && A.toast('클립보드에 사진이 없어요'); } catch (e) { A.toast && A.toast('붙여넣기 권한이 필요해요. Ctrl+V(길게 눌러 붙여넣기)도 돼요.'); } };
     ad.onclick = () => openEdit({ id: 'c' + Date.now().toString(36), at: Date.now(), met: today(), tags: [] }, true);
@@ -104,7 +122,9 @@
         if ((c.tags || []).length) { const tg = E('small'); (c.tags || []).slice(0, 3).forEach((t) => tg.append(E('span', 'kctag', '#' + t))); d.append(tg); } row.append(d); row.onclick = () => openCard(c.id); list.append(row); }); };
     s.oninput = () => { q = s.value.trim(); draw(); }; draw(); w.append(r, s, so, list); boxEl.append(w); }
   // 말로: "명함 스캔", "콩상사 명함 찾아줘", "명함첩"
-  function quick(text) { const t = text.replace(/\s+/g, ' ').trim(); if (!/명함/.test(t) || t.length > 40) return false;
+  function quick(text) { const t = text.replace(/\s+/g, ' ').trim();
+    if (/연락처/.test(t) && /(보여|목록|전체|모두|다\s*봐|열어|리스트)/.test(t) && !/명함/.test(t) && t.length <= 25) { A.user(text); mode = 'contacts'; q = ''; A.openBox && A.openBox(); A.bubble('ko', `📒 연락처 ${allContacts().length}명을 열었어요. 명함과 저장한 번호를 한 번에 보여 드려요.`); return true; }
+    if (!/명함/.test(t) || t.length > 40) return false;
     if (/(스캔|찍|읽어|등록|추가)/.test(t) && !/찾/.test(t)) { A.user(text); A.bubble('ko', '명함 사진을 골라 주세요. 한 장에 여러 명함을 같이 찍어도 돼요.'); A.pickImage((f) => scanImage(f)); return true; }
     if (/(내보내|엑셀|백업)/.test(t)) { A.user(text); A.saveFile(`명함첩_${today()}.csv`, '﻿이름,회사,부서,직함,휴대폰,전화,이메일,주소\r\n' + cards.map((c) => [c.name, c.company, c.dept, c.title, c.mobile, c.tel, c.email, c.addr].map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\r\n'), 'text/csv'); A.bubble('ko', `📇 명함 ${cards.length}장을 엑셀 파일로 저장했어요.`); return true; }
     const k = t.replace(/명함(첩)?|찾아\s*줘|찾아|보여\s*줘|보여|알려\s*줘|검색|의|좀|은|는|이|가/g, ' ').replace(/\s+/g, ' ').trim();
@@ -112,5 +132,5 @@
     const hit = cards.filter((c) => match(c, k)).slice(0, 5); const kb = A.bubble('ko', hit.length ? `📇 '${k}' 명함 ${hit.length}장을 찾았어요.` : `'${k}' 명함을 찾지 못했어요.`);
     hit.forEach((c) => { const b = B(`${c.name} ${c.title || ''} · ${c.company || ''}`); b.onclick = () => openCard(c.id); kb.append(document.createElement('br'), b); }); return true; }
   function ctx() { if (!cards.length) return ''; return `\n명함첩(사용자가 받은 명함, 전화는 [[전화|이름|번호]]로 걸 수 있음): ` + cards.slice(-30).map((c) => `${c.name}(${[c.company, c.title].filter(Boolean).join(' ')}${c.mobile ? ', ' + c.mobile : ''})`).join('; '); }
-  window.KongCards = { init(a) { A = a; cards = ls.get('kong.cards', []); setInterval(() => { try { wire(A.getUid()); } catch (e) {} }, 3000); }, box(el) { boxEl = el; render(); }, scanImage, quick, ctx, cards: () => cards, open: openCard };
+  window.KongCards = { init(a) { A = a; cards = ls.get('kong.cards', []); setInterval(() => { try { wire(A.getUid()); } catch (e) {} }, 3000); }, box(el, m) { boxEl = el; if (m) mode = m; render(); }, scanImage, quick, ctx, cards: () => cards, open: openCard };
 })();

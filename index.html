@@ -173,7 +173,7 @@ h3{font:400 15px Jua,sans-serif;color:var(--soft);margin:8px 0 2px}
   <div id="chat" aria-live="polite"></div>
   <form id="askF" autocomplete="off"><button type="button" id="pasteBtn" aria-label="캡처 붙여넣기" title="캡처한 사진 붙여넣기">📋</button><button type="button" id="camBtn" aria-label="사진으로 처리" title="명함·공문·영수증 사진">📷</button><input type="file" id="camIn" accept="image/*" hidden><button type="button" id="fileBtn" aria-label="PC로 파일 보내기" title="PC로 파일 보내기">📎</button><input type="file" id="fileIn" multiple hidden><button type="button" id="micBtn" aria-label="말로 물어보기" title="말로 물어보기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="askQ" maxlength="300" placeholder="콩이에게 말하기 (예: 내일 3시 회의 넣어줘)"><button id="askBtn" aria-label="보내기"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
   <details id="inbox" open hidden><summary>📥 받은 파일 <span class="cnt" id="inCnt"></span></summary><ul id="lIn"></ul><p class="meta">PC 콩이에서 보낸 파일이에요. 받으면 목록에서 사라지고, 안 받아도 7일 뒤 정리돼요.</p></details>
-  <details id="cardFold"><summary>📇 명함첩</summary><div id="cardBox"></div></details>
+  <details id="cardFold"><summary>📇 연락처 · 명함</summary><div id="cardBox"></div></details>
   <details id="friendFold"><summary>👥 친구 · 대화</summary><div id="friendBox"></div></details>
   <details id="sched" open><summary>📋 내 일정 <span class="cnt" id="cnt"></span></summary>
     <h3>오늘</h3><ul id="lToday"></ul><h3>다가오는 7일</h3><ul id="lNext"></ul>
@@ -371,11 +371,11 @@ if(window.KongCards){KongCards.init({KS,getUid:()=>uid,vision:geminiVision,
   ask:async q=>{const r=await gemini([{role:'user',content:q}]);return r&&r.text?clean(r.text):''},
   bubble:(r,t)=>bubble(r,t),user:q=>bubble('user',q),toast:t=>{const n=bubble('ko',t);n.classList.add('meta')},react:()=>react('joy',900),
   addEvent:ev=>addItem({id:'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:ev.title,date:ev.date,time:ev.time||'09:00',repeat:'none',lead:10,important:false,doneOn:null,created:Date.now()}),
-  setContact:(n,num)=>setContacts(Object.assign({},contacts,{[n]:num})),call:(n,num)=>{location.href='tel:'+String(num).replace(/[^0-9+]/g,'')},
+  getContacts:()=>contacts,setContact:(n,num)=>setContacts(Object.assign({},contacts,{[n]:num})),call:(n,num)=>{location.href='tel:'+String(num).replace(/[^0-9+]/g,'')},
   open:u=>{if(/^(sms|tel|mailto):/.test(u))location.href=u;else window.open(u,'_blank')},
   saveFile:(name,text,mime)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime||'text/plain'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)},
   pickImage:cb=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{if(i.files&&i.files[0])cb(i.files[0])};i.click()},
-  openBox:()=>{$('#cardFold').open=true;KongCards.box($('#cardBox'));$('#cardFold').scrollIntoView({behavior:'smooth'})},onCount:n=>{$('#cardFold summary').textContent='📇 명함첩'+(n?` (${n})`:'')}});
+  openBox:()=>{$('#cardFold').open=true;KongCards.box($('#cardBox'));$('#cardFold').scrollIntoView({behavior:'smooth'})},onCount:n=>{$('#cardFold summary').textContent='📇 연락처 · 명함'+(n?` (${n})`:'')}});
   $('#cardFold').addEventListener('toggle',()=>{if($('#cardFold').open)KongCards.box($('#cardBox'))})}
 $('#camBtn').onclick=()=>$('#camIn').click();$('#pasteBtn').onclick=()=>pasteFromClipboard();
 /* 📋 캡처한 사진 붙여넣기: 콩이가 바로 보고, PC 콩이에도 실시간으로 보내요 */
